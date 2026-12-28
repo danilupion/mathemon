@@ -34,3 +34,15 @@ styled-system
 .DS_Store
 .turbo
 tmp
+
+# Pokémon images: fetched when the app is built, never committed (apps/web/scripts/fetch-pokemon.js)
+apps/web/public/pokemon/
+
+# End-to-end tests
+e2e/.mail/
+e2e/test-results/
+e2e/playwright-report/
+
+# Subcharts, built from their sources by `helm dependency build`
+helm-charts/*/charts/
+helm-charts/*/Chart.lock

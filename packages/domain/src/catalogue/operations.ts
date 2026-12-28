@@ -14,6 +14,7 @@ export const operations: Topic = {
       id: 'addition',
       name: 'Sumas',
       requires: [],
+      pokemon: ['grass', 'fire', 'bug'],
       levels: [
         {
           name: 'De una cifra, hasta 9',
@@ -56,6 +57,7 @@ export const operations: Topic = {
       id: 'subtraction',
       name: 'Restas',
       requires: ['addition'],
+      pokemon: ['normal', 'flying', 'water'],
       levels: [
         {
           name: 'De una cifra',
@@ -93,6 +95,7 @@ export const operations: Topic = {
       id: 'times-tables',
       name: 'Tablas de multiplicar',
       requires: ['addition'],
+      pokemon: ['ground', 'fighting', 'psychic', 'poison'],
       levels: [
         ...[2, 10, 5, 3, 4].map((table) => ({
           name: `Tabla del ${table}`,
@@ -115,6 +118,7 @@ export const operations: Topic = {
       id: 'multiplication',
       name: 'Multiplicaciones',
       requires: ['times-tables'],
+      pokemon: ['ground', 'fighting', 'psychic', 'poison'],
       levels: [
         {
           name: 'Dos cifras por una',
@@ -147,6 +151,7 @@ export const operations: Topic = {
       id: 'division',
       name: 'Divisiones',
       requires: ['times-tables', 'subtraction'],
+      pokemon: ['rock', 'electric', 'steel', 'ghost', 'ice', 'dragon', 'fairy', 'dark'],
       levels: [
         {
           name: 'Con las tablas',

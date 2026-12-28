@@ -1,0 +1,300 @@
+import type { DB } from '@mathemon/db/generated/db';
+import type { Skill } from '@mathemon/domain/skills';
+import type {
+  EncounterView,
+  HistoryPage,
+  PokedexEntry,
+  QuestionView,
+  RoundView,
+} from '@mathemon/domain/views';
+import type { Transaction } from 'kysely';
+
+import { blockSchema } from '@mathemon/domain/content';
+import {
+  type Answer,
+  answerSchema,
+  grade,
+  responseSchema,
+  type Solution,
+  solutionSchema,
+  type Verdict,
+} from '@mathemon/domain/grading';
+import { meetPokemon } from '@mathemon/domain/pokemon/encounter';
+import { createRound, MAX_TRIES, questionState, ROUND_SIZE } from '@mathemon/domain/round';
+import { sql } from 'kysely';
+import { randomUUID } from 'node:crypto';
+
+import { Refusal } from '../refusal.js';
+
+type Trx = Transaction<DB>;
+
+/** Whose round it is, as every row of it says. */
+interface Owner {
+  family_id: string;
+  child_id: string;
+}
+
+const hintOf = (solution: Solution, mistake: string | null): { hint?: string } => {
+  const hint = solution.mistakes.find(({ id }) => id === mistake)?.hint;
+  return hint === undefined ? {} : { hint };
+};
+
+interface Attempt {
+  answer: Answer;
+  verdict: Verdict;
+  mistake: string | null;
+}
+
+/** A question as the child may see it: the solution comes out only once it's closed. */
+const questionView = (
+  row: { id: string; position: number; prompt: unknown; response: unknown; solution: unknown },
+  attempts: readonly Attempt[],
+): QuestionView => {
+  const solution = solutionSchema.parse(row.solution);
+  const { mistakes: _, ...shown } = solution;
+  const state = questionState(attempts.map(({ verdict }) => verdict));
+  return {
+    id: row.id,
+    position: row.position,
+    prompt: blockSchema.array().parse(row.prompt),
+    response: responseSchema.parse(row.response),
+    attempts: attempts.map(({ answer, verdict, mistake }) => ({
+      answer,
+      verdict,
+      ...hintOf(solution, mistake),
+    })),
+    ...state,
+    ...(state.closed ? { solution: shown } : {}),
+  };
+};
+
+/** Starts a practice round: every question is made and kept now, before any is answered. */
+export const startRound = async (
+  trx: Trx,
+  owner: Owner,
+  skill: Skill,
+  level: number,
+): Promise<string> => {
+  const { id } = await trx
+    .insertInto('app.rounds')
+    .values({ ...owner, kind: 'practice' })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  const questions = createRound({ skill, level, size: ROUND_SIZE, seed: randomUUID() });
+  await trx
+    .insertInto('app.questions')
+    .values(
+      questions.map((question, index) => ({
+        ...owner,
+        round_id: id,
+        position: index + 1,
+        skill: skill.id,
+        level,
+        exercise: question.exercise,
+        exercise_version: question.version,
+        seed: question.seed,
+        prompt: JSON.stringify(question.prompt),
+        response: JSON.stringify(question.response),
+        solution: JSON.stringify(question.solution),
+      })),
+    )
+    .execute();
+  return id;
+};
+
+const encounterOf = async (trx: Trx, round: string): Promise<EncounterView | null> =>
+  (await trx
+    .selectFrom('app.encounters')
+    .select(['species', 'caught'])
+    .where('round_id', '=', round)
+    .executeTakeFirst()) ?? null;
+
+export const readRound = async (trx: Trx, id: string): Promise<RoundView> => {
+  const round = await trx
+    .selectFrom('app.rounds')
+    .select(['id', 'child_id', 'started_at', 'finished_at'])
+    .where('id', '=', id)
+    .executeTakeFirst();
+  const questions = await trx
+    .selectFrom('app.questions')
+    .select(['id', 'position', 'skill', 'level', 'prompt', 'response', 'solution'])
+    .where('round_id', '=', id)
+    .orderBy('position')
+    .execute();
+  const [first] = questions;
+  if (!round || !first) {
+    throw new Refusal('notFound');
+  }
+  const attempts = await trx
+    .selectFrom('app.attempts')
+    .select(['question_id', 'answer', 'verdict', 'mistake'])
+    .where(
+      'question_id',
+      'in',
+      questions.map((question) => question.id),
+    )
+    .orderBy('number')
+    .execute();
+  return {
+    id: round.id,
+    childId: round.child_id,
+    skill: first.skill,
+    level: first.level,
+    startedAt: round.started_at.toISOString(),
+    finishedAt: round.finished_at?.toISOString() ?? null,
+    questions: questions.map((question) =>
+      questionView(
+        question,
+        attempts
+          .filter(({ question_id }) => question_id === question.id)
+          .map((attempt) => ({ ...attempt, answer: answerSchema.parse(attempt.answer) })),
+      ),
+    ),
+    encounter: await encounterOf(trx, id),
+  };
+};
+
+/** Keeps an answer, graded, and returns its question's round. */
+export const answerQuestion = async (
+  trx: Trx,
+  questionId: string,
+  { answer, durationMs }: { answer: Answer; durationMs: number },
+): Promise<string> => {
+  const question = await trx
+    .selectFrom('app.questions')
+    .select(['family_id', 'child_id', 'round_id', 'solution'])
+    .where('id', '=', questionId)
+    .executeTakeFirst();
+  if (!question) {
+    throw new Refusal('notFound');
+  }
+  const solution = solutionSchema.parse(question.solution);
+  if (solution.kind !== answer.kind) {
+    throw new Refusal('invalid');
+  }
+  const { verdict, mistake } = grade(solution, answer);
+  // The database counts the tries, one at a time for each round.
+  const { number } = await trx
+    .insertInto('app.attempts')
+    .values({
+      family_id: question.family_id,
+      child_id: question.child_id,
+      question_id: questionId,
+      answer: JSON.stringify(answer),
+      verdict,
+      mistake: mistake?.id ?? null,
+      duration_ms: durationMs,
+    })
+    .returning('number')
+    .executeTakeFirstOrThrow();
+  if (number > MAX_TRIES) {
+    throw new Refusal('conflict');
+  }
+  return question.round_id;
+};
+
+/** Ends a round whose questions are all closed: a Pokémon turns up, caught if every one was solved. */
+export const finishRound = async (
+  trx: Trx,
+  round: RoundView,
+  owner: Owner,
+  skill: Skill,
+): Promise<EncounterView> => {
+  await trx
+    .updateTable('app.rounds')
+    .set({ finished_at: sql<Date>`now()` })
+    .where('id', '=', round.id)
+    .execute();
+  const caught = await trx
+    .selectFrom('app.encounters')
+    .select('species')
+    .distinct()
+    .where('child_id', '=', owner.child_id)
+    .where('caught', '=', true)
+    .execute();
+  const { number: species } = meetPokemon({
+    skill,
+    level: round.level,
+    caught: new Set(caught.map((row) => row.species)),
+    seed: randomUUID(),
+  });
+  const encounter = { species, caught: round.questions.every(({ solved }) => solved) };
+  await trx
+    .insertInto('app.encounters')
+    .values({ ...owner, round_id: round.id, ...encounter })
+    .execute();
+  return encounter;
+};
+
+const PAGE = 20;
+
+/** The rounds a child answered something in, newest first; ids are in the order rounds started. */
+export const readHistory = async (
+  trx: Trx,
+  child: string,
+  before: string | undefined,
+): Promise<HistoryPage> => {
+  const rows = await trx
+    .selectFrom('app.rounds as r')
+    .innerJoin('app.questions as q', 'q.round_id', 'r.id')
+    .leftJoin('app.attempts as a', 'a.question_id', 'q.id')
+    .leftJoin('app.encounters as e', 'e.round_id', 'r.id')
+    .where('r.child_id', '=', child)
+    .where('r.kind', '=', 'practice')
+    .$if(before !== undefined, (query) => query.where('r.id', '<', before as string))
+    .groupBy(['r.id', 'e.id'])
+    .having((eb) => eb(eb.fn.count('a.id'), '>', '0'))
+    .select((eb) => [
+      'r.id',
+      'r.started_at',
+      'r.finished_at',
+      'e.species',
+      'e.caught',
+      eb.fn.min('q.skill').as('skill'),
+      eb.fn.min('q.level').as('level'),
+      eb.fn.count<string>('q.id').distinct().as('questions'),
+      eb.fn.count<string>('q.id').distinct().filterWhere('a.verdict', '=', 'correct').as('solved'),
+      eb.fn
+        .count<string>('q.id')
+        .distinct()
+        .filterWhere('a.verdict', '=', 'correct')
+        .filterWhere('a.number', '=', 1)
+        .as('first_try'),
+    ])
+    .orderBy('r.id', 'desc')
+    .limit(PAGE + 1)
+    .execute();
+  const page = rows.slice(0, PAGE);
+  return {
+    rounds: page.map((row) => ({
+      id: row.id,
+      skill: row.skill,
+      level: row.level,
+      startedAt: row.started_at.toISOString(),
+      finishedAt: row.finished_at?.toISOString() ?? null,
+      questions: Number(row.questions),
+      solved: Number(row.solved),
+      firstTry: Number(row.first_try),
+      encounter:
+        row.species === null || row.caught === null
+          ? null
+          : { species: row.species, caught: row.caught },
+    })),
+    next: rows.length > PAGE ? (page.at(-1)?.id ?? null) : null,
+  };
+};
+
+export const readPokedex = async (trx: Trx, child: string): Promise<PokedexEntry[]> =>
+  (
+    await trx
+      .selectFrom('app.encounters')
+      .where('child_id', '=', child)
+      .groupBy('species')
+      .select((eb) => [
+        'species',
+        eb.fn.countAll<string>().as('met'),
+        eb.fn.countAll<string>().filterWhere('caught', '=', true).as('caught'),
+      ])
+      .orderBy('species')
+      .execute()
+  ).map(({ species, met, caught }) => ({ species, met: Number(met), caught: Number(caught) }));

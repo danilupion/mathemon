@@ -23,21 +23,28 @@ security compares each row's family with that account's. Unset means nobody, and
 
 ### 3. Roles
 
-| Role             | Used by                     | Can                                                           |
-| ---------------- | --------------------------- | ------------------------------------------------------------- |
-| `mathemon_owner` | Migrations only             | Owns every object; the running app never connects as it       |
-| `mathemon_app`   | The API, signed-in requests | What its grants and the policies allow                        |
-| `mathemon_auth`  | Sign-in, inside the API     | Only sign-in's own tables, from milestone 2; nothing in `app` |
+| Role             | Used by                     | Can                                                         |
+| ---------------- | --------------------------- | ----------------------------------------------------------- |
+| `mathemon_owner` | Migrations only             | Owns every object; the running app never connects as it     |
+| `mathemon_app`   | The API, signed-in requests | What its grants and the policies allow                      |
+| `mathemon_auth`  | Sign-in, inside the API     | Only sign-in's own tables (schema `auth`); nothing in `app` |
 
 The runtime roles own nothing and can't bypass row-level security. Grants go down to columns: times and attempt numbers
 are the database's.
 
-### 4. The history is kept whole, and never rewritten
+### 4. Deleting
+
+Deleting a child deletes their rounds, answers and Pokédex. Deleting an account deletes its family with everything in it,
+unless another adult still belongs to it. The database does both, so no code can leave half of it behind.
+
+### 5. The history is kept whole, and never rewritten
 
 - A question is stored as it was asked: prompt, kind of answer, solution, known mistakes and explanation. Its exercise,
   version and seed are kept too, but reading the history never depends on generating it again.
 - Questions and answers can't be updated, by anyone. The API can't delete them one by one either; they go only with
   their child or family.
+- The Pokémon met at the end of a round is a row of its own, one per round, and can't be changed either. The Pokédex is
+  read from those rows.
 - Tries are counted by the database and stop at the right answer or when the round ends.
 - The verdict is worked out by the API with `packages/domain`: Postgres doesn't grade.
 

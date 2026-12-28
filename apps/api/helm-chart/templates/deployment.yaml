@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mathemon-api.fullname" . }}
+  labels:
+    {{- include "mathemon-api.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  # A new pod is ready before the old one goes, so a rollout doesn't interrupt anyone.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "mathemon-api.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "mathemon-api.selectorLabels" . | nindent 8 }}
+    spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: api
+          image: "{{ .Values.image.repository }}:{{ required "image.tag is required" .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          env:
+            - name: HOST
+              value: '0.0.0.0'
+            - name: PORT
+              value: {{ .Values.service.port | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.logLevel | quote }}
+            - name: APP_ORIGIN
+              value: {{ required "appOrigin is required" .Values.appOrigin | quote }}
+            - name: APP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "appDatabaseUrlSecret.name is required" .Values.appDatabaseUrlSecret.name }}
+                  key: {{ .Values.appDatabaseUrlSecret.key }}
+            - name: AUTH_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "authDatabaseUrlSecret.name is required" .Values.authDatabaseUrlSecret.name }}
+                  key: {{ .Values.authDatabaseUrlSecret.key }}
+            - name: BETTER_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "authSecret.name is required" .Values.authSecret.name }}
+                  key: {{ .Values.authSecret.key }}
+            - name: SMTP_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "mail.smtpUrlSecret.name is required" .Values.mail.smtpUrlSecret.name }}
+                  key: {{ .Values.mail.smtpUrlSecret.key }}
+            - name: MAIL_FROM
+              value: {{ required "mail.from is required" .Values.mail.from | quote }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              # Keep serving while the endpoint removal reaches the gateway; SIGTERM arrives after the sleep.
+              exec:
+                command: ['sleep', '8']
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

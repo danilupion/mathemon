@@ -1,7 +1,25 @@
 import type { AskedQuestion } from './exercise.js';
+import type { Verdict } from './grading.js';
 import type { Skill } from './skills.js';
 
 import { seededRng } from './random.js';
+
+/** How many questions a practice round asks. */
+export const ROUND_SIZE = 10;
+
+/** How many tries each question gives: after a wrong one the child reads the hint and tries once more. */
+export const MAX_TRIES = 2;
+
+export interface QuestionState {
+  readonly solved: boolean;
+  /** Solved, or out of tries: its solution can be seen, and it takes no more answers. */
+  readonly closed: boolean;
+}
+
+export const questionState = (verdicts: readonly Verdict[]): QuestionState => {
+  const solved = verdicts.includes('correct');
+  return { solved, closed: solved || verdicts.length >= MAX_TRIES };
+};
 
 export interface RoundOptions {
   readonly skill: Skill;

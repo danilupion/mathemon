@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { SKILLS } from './catalogue/index.js';
-import { createRound, forChild } from './round.js';
+import { createRound, forChild, questionState } from './round.js';
 import { type Skill, startingLevel, yearName } from './skills.js';
 
 const skill = (id: string): Skill => {
@@ -48,6 +48,16 @@ describe('createRound', () => {
     expect(() => createRound({ skill: skill('division'), level: 99, size: 1, seed: 'r' })).toThrow(
       'division has no level 99',
     );
+  });
+});
+
+describe('questionState', () => {
+  it('gives a second try, and closes when solved or out of tries', () => {
+    expect(questionState([])).toEqual({ solved: false, closed: false });
+    expect(questionState(['incorrect'])).toEqual({ solved: false, closed: false });
+    expect(questionState(['incorrect', 'almost'])).toEqual({ solved: false, closed: true });
+    expect(questionState(['correct'])).toEqual({ solved: true, closed: true });
+    expect(questionState(['incorrect', 'correct'])).toEqual({ solved: true, closed: true });
   });
 });
 

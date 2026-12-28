@@ -1,4 +1,5 @@
 import type { ConfiguredExercise } from './exercise.js';
+import type { PokemonType } from './pokemon/species.js';
 
 /**
  * School years, counted from the first year of primary: 1 to 6 are primary, 7 to 10 are secondary (ESO). A year only
@@ -25,6 +26,8 @@ export interface Skill {
   readonly name: string;
   /** Skills to have started first. */
   readonly requires: readonly string[];
+  /** The main types of the Pokémon its rounds lead to. Skills may share them. */
+  readonly pokemon: readonly PokemonType[];
   readonly levels: readonly Level[];
 }
 

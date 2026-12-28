@@ -13,3 +13,5 @@ globs:
 ignores:
   - '**/node_modules/**'
   - '**/CHANGELOG.md'
+  # Written by `changeset add`: front matter and a sentence, with no heading
+  - '.changeset/*.md'

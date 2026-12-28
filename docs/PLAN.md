@@ -1,13 +1,13 @@
 # Plan
 
-| Milestone                            | State                  |
-| ------------------------------------ | ---------------------- |
-| M1 Foundations                       | built, not yet shipped |
-| M2 Live: accounts, practice, Pokédex | next                   |
-| M3 6th-year maths                    | not started            |
-| M4 Adapting, and the parent's view   | not started            |
-| M5 Quests                            | not started            |
-| M6 Other subjects, printable sheets  | not started            |
+| Milestone                            | State               |
+| ------------------------------------ | ------------------- |
+| M1 Foundations                       | done                |
+| M2 Live: accounts, practice, Pokédex | built, not yet live |
+| M3 6th-year maths                    | not started         |
+| M4 Adapting, and the parent's view   | not started         |
+| M5 Quests                            | not started         |
+| M6 Other subjects, printable sheets  | not started         |
 
 ## M1 Foundations
 
@@ -20,7 +20,8 @@
 ## M2 Live
 
 - Sign-up with a verified email, sign-in, password reset; adding, changing and deleting children; deleting the account.
-- Practice rounds, corrected; the history; the Pokédex (first generation).
+- Practice rounds of ten questions with two tries each, corrected as they go; all ten right catches the Pokémon.
+- The history, and the Pokédex (first generation).
 - The API, the web app, end-to-end tests, the chart and the release pipeline.
 
 ## M3 6th-year maths

@@ -1,0 +1,55 @@
+replicaCount: 1
+image:
+  repository: mathemon/web
+  tag: ''
+  pullPolicy: IfNotPresent
+service:
+  port: 3000
+resources:
+  requests:
+    cpu: 50m
+    memory: 160Mi
+  limits:
+    cpu: 500m
+    memory: 384Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+# Where the web app's server reads from the API inside the cluster; the browser calls /api on the same host instead.
+# Empty: the API chart's Service in this release (http://<release>-api:4000).
+apiUrl: ''
+
+# Who runs this site and where families can write, shown on the privacy page: anyone can sign up, so it must say.
+operator:
+  name: ''
+  email: ''
+
+# The web app's host: everything but the API's paths (the API chart's route), which the gateway prefers as longer.
+route:
+  enabled: false
+  # e.g. - name: example-gateway
+  #        namespace: example-gateways
+  parentRefs: []
+  hostnames: []
+  annotations: {}
+
+# Off by default; turn it on with the environment's gateways. On: only the gateways' pods reach the web app, and it
+# reaches only DNS and the API.
+networkPolicy:
+  enabled: false
+  # Each gateway whose pods bring requests: their namespace and their pods' labels, e.g.
+  #   - namespace: example-gateways
+  #     podLabels:
+  #       gateway.envoyproxy.io/owning-gateway-name: example-gateway
+  gateways: []

@@ -15,13 +15,17 @@ maintained. The owner's newer projects share a stack and its tooling.
 - **Postgres**, with SQL migrations (dbmate) and typed queries (Kysely). No ORM.
 - **API:** Fastify, the only code that touches Postgres. It also holds the quests' WebSocket, since the server runs the
   battles.
-- **Web:** Next.js with Panda CSS and Ark UI, on the same origin as the API (`/api`). It has no database access.
+- **Web:** Next.js with Panda CSS, on the same origin as the API (`/api`). It has no database access. Its few controls
+  are the browser's own (`<dialog>`, `<details>`, inputs), styled in `apps/web/src/ui`: no component library.
+- **Texts:** `packages/i18n`, shared by the web app and the API's emails. Spanish only for now.
 - **Auth:** Better Auth, inside the API.
 - **All logic that can be pure is, in `packages/domain`:** exercises, grading, levels and, later, battle rules. The API
   stores and authorizes; the web app draws.
 
 ## Options considered
 
+- **Ark UI and a shared `packages/ui`, as in the other projects:** nothing here needs more than the browser gives, and
+  there's one web app to share it with. Worth another look if a control appears that the browser doesn't have.
 - **A Vite single-page app served by the API:** one process less, and nothing here needs server rendering. The owner
   preferred the same frontend and API split as the other projects.
 - **Socket.IO for quests, as before:** a plain WebSocket with messages checked by zod does the job with less; battles

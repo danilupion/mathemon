@@ -49,6 +49,16 @@ export interface AppChildren {
   school_year: number;
 }
 
+export interface AppEncounters {
+  caught: boolean;
+  child_id: string;
+  family_id: string;
+  id: Generated<string>;
+  met_at: Generated<Timestamp>;
+  round_id: string;
+  species: number;
+}
+
 export interface AppFamilies {
   created_at: Generated<Timestamp>;
   id: Generated<string>;
@@ -89,6 +99,7 @@ export interface AppRounds {
 export interface DB {
   'app.attempts': AppAttempts;
   'app.children': AppChildren;
+  'app.encounters': AppEncounters;
   'app.families': AppFamilies;
   'app.family_members': AppFamilyMembers;
   'app.questions': AppQuestions;

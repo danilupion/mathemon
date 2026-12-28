@@ -1,0 +1,14 @@
+# Image tags are written by the release workflow (.github/workflows/release.yml). Everything about the environment
+# (host, gateway, registry, secrets) goes in the deployment's own values, never here: this repository is public.
+mathemon-migrations:
+  nameOverride: migrations
+  image:
+    tag: ''
+mathemon-api:
+  nameOverride: api
+  image:
+    tag: ''
+mathemon-web:
+  nameOverride: web
+  image:
+    tag: ''

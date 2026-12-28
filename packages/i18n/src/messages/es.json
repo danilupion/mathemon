@@ -1,0 +1,224 @@
+{
+  "app": {
+    "name": "Mathemon",
+    "tagline": "Practica lo que das en el cole y atrapa Pokémon",
+    "home": "Mathemon, inicio",
+    "account": "Familia y cuenta",
+    "signIn": "Entrar",
+    "privacy": "Privacidad",
+    "trademark": "Pokémon y los nombres de sus personajes son marcas de Nintendo, Creatures Inc. y GAME FREAK inc. Mathemon no tiene relación con ellas.",
+    "skip": "Ir al contenido",
+    "back": "Volver"
+  },
+  "landing": {
+    "title": "Practica lo del cole y atrapa Pokémon",
+    "text": "Rondas cortas de ejercicios, con la solución explicada paso a paso. Si aciertas los diez, el Pokémon es tuyo.",
+    "signUp": "Crear una cuenta",
+    "signIn": "Ya tengo cuenta",
+    "adults": "La cuenta la crea una persona adulta y añade a sus hijos con un apodo y su curso. Es gratis y no tiene anuncios.",
+    "keepsTitle": "Todo queda guardado",
+    "keeps": "Cada ejercicio y cada respuesta, para repasar los fallos y ver qué cuesta más.",
+    "hintsTitle": "Explica los fallos",
+    "hints": "Si se te olvida una llevada, te lo dice y puedes probar otra vez.",
+    "yearsTitle": "Para cada curso",
+    "years": "Sumas, restas, tablas, multiplicaciones y divisiones, de 1.º a 6.º de Primaria."
+  },
+  "auth": {
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "newPassword": "Contraseña nueva",
+    "currentPassword": "Contraseña actual",
+    "passwordHint": "Al menos {min} caracteres. Una frase corta es fácil de recordar.",
+    "signUp": {
+      "title": "Crear una cuenta",
+      "adult": "Soy mayor de edad y he leído la <link>información de privacidad</link>.",
+      "submit": "Crear la cuenta",
+      "sentTitle": "Mira tu correo",
+      "sent": "Te hemos enviado un enlace a {email}. Ábrelo para terminar. Si no llega en unos minutos, mira en el correo no deseado.",
+      "have": "¿Ya tienes cuenta? <link>Entra</link>"
+    },
+    "signIn": {
+      "title": "Entrar",
+      "submit": "Entrar",
+      "forgot": "He olvidado la contraseña",
+      "none": "¿No tienes cuenta? <link>Crea una</link>"
+    },
+    "verify": {
+      "title": "Confirma tu correo",
+      "text": "Ya casi está: confirma que este correo es tuyo y entrarás directamente.",
+      "submit": "Confirmar y entrar"
+    },
+    "forgot": {
+      "title": "Elegir otra contraseña",
+      "text": "Escribe tu correo y te enviaremos un enlace para elegir otra.",
+      "submit": "Enviar el enlace",
+      "sentTitle": "Mira tu correo",
+      "sent": "Si hay una cuenta con el correo {email}, le hemos enviado un enlace. Caduca en una hora."
+    },
+    "reset": {
+      "title": "Elige otra contraseña",
+      "submit": "Guardar la contraseña",
+      "doneTitle": "Contraseña cambiada",
+      "done": "Hemos cerrado la sesión en todos los dispositivos. Entra con la contraseña nueva."
+    },
+    "badLink": "Este enlace no está completo. Ábrelo otra vez desde el correo."
+  },
+  "family": {
+    "who": "¿Quién juega?",
+    "title": "Familia y cuenta",
+    "children": "Niños y niñas",
+    "first": "Añade a quien va a jugar",
+    "firstText": "Solo hace falta un apodo y su curso. El curso dice por dónde empezar; se puede cambiar cuando quieras.",
+    "add": "Añadir",
+    "addTitle": "Añadir a alguien",
+    "edit": "Cambiar",
+    "editTitle": "Cambiar a {nickname}",
+    "nickname": "Apodo",
+    "nicknameHint": "Mejor un apodo que el nombre completo.",
+    "year": "Curso",
+    "chooseYear": "Elige un curso",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "remove": "Borrar",
+    "removeTitle": "¿Borrar a {nickname}?",
+    "removeText": "Se borran también todos sus ejercicios y sus Pokémon. No se puede deshacer.",
+    "removeConfirm": "Borrar todo",
+    "account": "Tu cuenta",
+    "signedInAs": "Has entrado con {email}.",
+    "signOut": "Cerrar sesión",
+    "changePassword": "Cambiar la contraseña",
+    "passwordChanged": "Contraseña cambiada. Hemos cerrado la sesión en los demás dispositivos.",
+    "deleteAccount": "Borrar la cuenta",
+    "deleteTitle": "¿Borrar la cuenta?",
+    "deleteText": "Se borran la cuenta, los niños y niñas, todos sus ejercicios y sus Pokémon. No se puede deshacer.",
+    "deleteConfirm": "Borrar la cuenta"
+  },
+  "child": {
+    "hello": "¡Hola, {nickname}!",
+    "choose": "¿Qué practicamos?",
+    "start": "Empezar",
+    "level": "Nivel {level}",
+    "levels": "Elegir otro nivel",
+    "startLevel": "Empezar el nivel {level}: {name}",
+    "later": "Más adelante",
+    "laterText": "Esto se da en cursos siguientes, pero puedes probarlo.",
+    "pokedex": "Pokédex",
+    "history": "Historial",
+    "change": "Cambiar de jugador"
+  },
+  "round": {
+    "progress": "Pregunta {position} de {total}",
+    "answer": "Tu respuesta",
+    "check": "Comprobar",
+    "unitsFirst": "Escribir empezando por las unidades",
+    "delete": "Borrar",
+    "comma": "Coma",
+    "keypad": "Teclado",
+    "right": "¡Bien!",
+    "rightSecond": "¡Ahora sí!",
+    "wrong": "No es {answer}. Prueba otra vez.",
+    "wrongLast": "No es {answer}. Se hace así:",
+    "solution": "La respuesta es {answer}",
+    "next": "Siguiente",
+    "reveal": "¡Algo se mueve en la hierba!",
+    "leave": "Dejarlo para luego",
+    "caught": "¡Has atrapado a {name}!",
+    "fled": "{name} se ha escapado",
+    "caughtText": "Has acertado las {total}. Ya está en tu Pokédex.",
+    "fledText": "Has acertado {solved} de {total}. Acierta todas y lo atraparás.",
+    "again": "Otra ronda",
+    "harder": "Subir al nivel {level}",
+    "review": "Repasar las respuestas",
+    "home": "Elegir otra cosa"
+  },
+  "review": {
+    "title": "Repaso",
+    "summary": "{skill}, nivel {level}: {solved} de {total}",
+    "yours": "Tu respuesta",
+    "firstTry": "A la primera",
+    "secondTry": "A la segunda",
+    "notSolved": "Sin acertar",
+    "notAnswered": "Sin contestar",
+    "how": "Cómo se hace"
+  },
+  "history": {
+    "title": "Historial",
+    "empty": "Aquí aparecerán las rondas que juegues.",
+    "result": "{solved} de {total}",
+    "older": "Ver anteriores",
+    "newest": "Volver a las últimas",
+    "unfinished": "Sin terminar",
+    "continue": "Seguir",
+    "caught": "Atrapado: {name}",
+    "fled": "Escapado: {name}"
+  },
+  "pokedex": {
+    "title": "Pokédex",
+    "stats": "{caught, plural, one {# atrapado} other {# atrapados}} y {seen, plural, one {# visto} other {# vistos}}, de {total}",
+    "unknown": "Desconocido",
+    "seen": "{name}, visto",
+    "caughtTimes": "{count, plural, one {Atrapado} other {Atrapado # veces}}",
+    "seenLabel": "Visto"
+  },
+  "privacy": {
+    "title": "Privacidad",
+    "intro": "Mathemon guarda lo justo para que funcione. Esto es todo:",
+    "accountTitle": "De la persona adulta",
+    "account": "Su correo y su contraseña, cifrada de forma que nadie puede leerla. Mientras hay una sesión abierta, también la dirección IP y el navegador desde los que se entró, por seguridad, y durante un día como mucho, cuántas veces se intentó entrar desde cada dirección.",
+    "childTitle": "De cada niño o niña",
+    "child": "Un apodo, su curso, los ejercicios que hace, lo que responde y cuánto tarda, y los Pokémon que encuentra. Nada más: ni nombre completo, ni fecha de nacimiento, ni fotos, ni colegio.",
+    "useTitle": "Para qué",
+    "use": "Para guardar su progreso y enseñárselo a él y a su familia. No hay anuncios ni herramientas de seguimiento, y no se comparte ni se vende nada. Solo se usa una cookie, la que mantiene abierta la sesión.",
+    "timeTitle": "Cuánto tiempo",
+    "time": "Hasta que lo borres. En «Familia y cuenta» puedes borrar a un niño o la cuenta entera, y se borra todo lo suyo. Una cuenta con el correo sin confirmar se borra sola a los 30 días. Las copias de seguridad se van borrando después.",
+    "rightsTitle": "Tus derechos",
+    "rights": "Puedes pedir ver, corregir o borrar tus datos y los de tus hijos, y reclamar ante la Agencia Española de Protección de Datos (aepd.es).",
+    "contactTitle": "Quién responde",
+    "contact": "{name}. Escribe a {email}."
+  },
+  "errors": {
+    "INVALID_EMAIL_OR_PASSWORD": "El correo o la contraseña no son correctos.",
+    "EMAIL_NOT_VERIFIED": "Falta confirmar tu correo. Te hemos enviado otra vez el enlace.",
+    "PASSWORD_TOO_SHORT": "La contraseña es demasiado corta.",
+    "PASSWORD_TOO_LONG": "La contraseña es demasiado larga.",
+    "INVALID_PASSWORD": "La contraseña no es correcta.",
+    "INVALID_TOKEN": "Este enlace ya no sirve. Pide otro.",
+    "TOKEN_EXPIRED": "Este enlace ha caducado. Entra con tu correo y tu contraseña y te enviaremos otro.",
+    "INVALID_EMAIL": "Ese correo no parece correcto.",
+    "taken": "Ya hay alguien con ese apodo.",
+    "limit": "Demasiados intentos seguidos. Espera un poco y prueba otra vez.",
+    "invalid": "Revisa lo que has escrito.",
+    "conflict": "Esto ya había terminado. Vuelve a cargar la página.",
+    "signIn": "Se ha cerrado la sesión. Vuelve a entrar.",
+    "offline": "No hay conexión. Prueba otra vez en un momento.",
+    "unexpected": "Algo ha fallado. Prueba otra vez."
+  },
+  "notFound": {
+    "title": "Aquí no hay nada",
+    "text": "Puede que se haya borrado o que el enlace esté mal.",
+    "home": "Ir al inicio"
+  },
+  "failed": {
+    "title": "Algo ha fallado",
+    "text": "No es culpa tuya. Prueba otra vez en un momento.",
+    "retry": "Probar otra vez"
+  },
+  "email": {
+    "verify": {
+      "subject": "Confirma tu correo en Mathemon",
+      "text": "Hola:\n\nPara terminar de crear tu cuenta de Mathemon, abre este enlace:\n\n{link}\n\nCaduca en 24 horas. Si no has sido tú, no tienes que hacer nada."
+    },
+    "alreadySignedUp": {
+      "subject": "Ya tienes una cuenta en Mathemon",
+      "text": "Hola:\n\nAlguien ha intentado crear una cuenta de Mathemon con este correo, pero ya tienes una. Si has sido tú, entra aquí:\n\n{signIn}\n\nSi no recuerdas la contraseña, elige otra aquí:\n\n{forgot}\n\nSi no has sido tú, no tienes que hacer nada."
+    },
+    "resetPassword": {
+      "subject": "Elige otra contraseña de Mathemon",
+      "text": "Hola:\n\nPara elegir otra contraseña, abre este enlace:\n\n{link}\n\nCaduca en una hora y solo sirve una vez. Si no lo has pedido tú, no tienes que hacer nada: tu contraseña sigue siendo la misma."
+    },
+    "passwordChanged": {
+      "subject": "Has cambiado tu contraseña de Mathemon",
+      "text": "Hola:\n\nLa contraseña de tu cuenta de Mathemon acaba de cambiar, y se ha cerrado la sesión en los demás dispositivos.\n\nSi no has sido tú, elige otra aquí cuanto antes:\n\n{forgot}"
+    }
+  }
+}

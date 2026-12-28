@@ -75,9 +75,23 @@ export const ASK = `INSERT INTO app.questions (family_id, child_id, round_id, po
 export const ANSWER = `INSERT INTO app.attempts (family_id, child_id, question_id, answer, verdict, duration_ms)
   VALUES ($1, $2, $3, '{"kind": "number", "text": "4"}', $4, 1200) RETURNING number`;
 
+/** An account as sign-up makes it, by whoever the transaction started as; it's left acting as that. */
+export const newAccount = async (client: pg.Client): Promise<string> => {
+  await client.query('RESET ROLE');
+  const { id } = await one<{ id: string }>(
+    client,
+    `INSERT INTO auth.users (name, email, email_verified) VALUES ('', $1, true) RETURNING id`,
+    [`${randomUUID()}@example.test`],
+  );
+  return id;
+};
+
+export const MEET = `INSERT INTO app.encounters (family_id, child_id, round_id, species, caught)
+  VALUES ($1, $2, $3, 25, true)`;
+
 /** A new account with its family, a child, and a round with one question; the transaction is left acting for it. */
 export const newPlayer = async (client: pg.Client, nickname = 'Peque'): Promise<Player> => {
-  const user = randomUUID();
+  const user = await newAccount(client);
   await as(client, user);
   const id = async (sql: string, params: unknown[] = []): Promise<string> =>
     (await one<{ id: string }>(client, sql, params)).id;

@@ -1,0 +1,83 @@
+replicaCount: 1
+image:
+  repository: mathemon/api
+  tag: ''
+  pullPolicy: IfNotPresent
+service:
+  port: 4000
+logLevel: info
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 320Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+# The app's origin, e.g. https://mathemon.example.org: the only origin writes may come from, and where the links in
+# emails lead.
+appOrigin: ''
+# mathemon_app's connection string: every signed-in request, through withActor. Never the owner's (the Job's).
+appDatabaseUrlSecret:
+  name: ''
+  key: DATABASE_URL
+# mathemon_auth's: Better Auth's tables only.
+authDatabaseUrlSecret:
+  name: ''
+  key: DATABASE_URL
+# BETTER_AUTH_SECRET (32 characters or more): signs the session cookies and the links that verify an email. Changing it
+# signs everyone out.
+authSecret:
+  name: ''
+  key: BETTER_AUTH_SECRET
+# Email: verifying an address, resetting a password. Nobody can sign up without it, so the chart requires it.
+mail:
+  # The SMTP URL, credentials included: smtps://user:password@host:465, or smtp://...:587 for STARTTLS. If the host in
+  # it isn't the name on the server's certificate, add ?tls.servername=<that name>.
+  smtpUrlSecret:
+    name: ''
+    key: SMTP_URL
+  # The sending address alone, e.g. mathemon@example.org: the API adds the name families see.
+  from: ''
+
+# The API's paths on the app's host: /api. The web chart's route takes the rest; the gateway prefers the longer path.
+route:
+  enabled: false
+  # e.g. - name: example-gateway
+  #        namespace: example-gateways
+  parentRefs: []
+  hostnames: []
+  annotations: {}
+  paths:
+    - /api
+
+# Off by default; turn it on with the environment's gateways, database and mail server. On: only the gateways' pods
+# (/api from browsers) and the web app's (its server's reads) reach the API, and the API reaches only DNS, the database
+# and the mail server.
+networkPolicy:
+  enabled: false
+  # Each gateway whose pods bring requests: their namespace and their pods' labels, e.g.
+  #   - namespace: example-gateways
+  #     podLabels:
+  #       gateway.envoyproxy.io/owning-gateway-name: example-gateway
+  gateways: []
+  database:
+    namespace: ''
+    port: 5432
+  # The mail server: where it is, as NetworkPolicy peers (a namespaceSelector inside the cluster, an ipBlock outside),
+  # and the port in the SMTP URL.
+  mail:
+    to: []
+    port: 465

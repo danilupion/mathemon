@@ -1,0 +1,6 @@
+apiVersion: v2
+name: mathemon-migrations
+description: The migration Job, run as the database owner before the API and the app roll out
+type: application
+version: 0.1.0
+appVersion: '0.0.0'

@@ -11,7 +11,7 @@ CREATE ROLE mathemon_owner WITH LOGIN PASSWORD :'owner_pw';
 -- The API: every signed-in request, through withActor.
 CREATE ROLE mathemon_app WITH LOGIN PASSWORD :'app_pw'
   NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
--- Sign-in, inside the API: its own tables in the auth schema (milestone 2), nothing in app.
+-- Sign-in, inside the API: its own tables in the auth schema and nothing in app.
 CREATE ROLE mathemon_auth WITH LOGIN PASSWORD :'auth_pw'
   NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 

@@ -6,24 +6,28 @@ import { type Answer, grade, solutionSchema, VERDICTS } from '@mathemon/domain/g
 import { createRound } from '@mathemon/domain/round';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
-import { afterAll, describe, expect, it } from 'vitest';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { withActor } from '../src/actor.js';
 import { createDatabase } from '../src/client.js';
-import { ANSWER, ASK, errorCode, inRolledBackTransaction, newPlayer, one } from './db.js';
-import { appUrl } from './env.js';
+import { ANSWER, ASK, errorCode, inRolledBackTransaction, MEET, newPlayer, one } from './db.js';
+import { appUrl, superuserUrl } from './env.js';
 
 describe('the history', () => {
   it('is never rewritten or deleted piece by piece', async () =>
     inRolledBackTransaction(async (client) => {
-      const { family, child, question } = await newPlayer(client);
+      const { family, child, round, question } = await newPlayer(client);
       await client.query(ANSWER, [family, child, question, 'incorrect']);
+      await client.query(MEET, [family, child, round]);
       for (const statement of [
         `UPDATE app.questions SET solution = '{"kind": "number"}'`,
         `UPDATE app.attempts SET verdict = 'correct'`,
         'DELETE FROM app.attempts',
         'DELETE FROM app.questions',
         'DELETE FROM app.rounds',
+        'UPDATE app.encounters SET caught = true',
+        'DELETE FROM app.encounters',
       ]) {
         expect(await errorCode(client, statement), statement).toBe('42501');
       }
@@ -31,6 +35,7 @@ describe('the history', () => {
       await client.query('RESET ROLE');
       expect(await errorCode(client, `UPDATE app.attempts SET verdict = 'correct'`)).toBe('23001');
       expect(await errorCode(client, `UPDATE app.questions SET seed = 'other'`)).toBe('23001');
+      expect(await errorCode(client, 'UPDATE app.encounters SET caught = false')).toBe('23001');
     }));
 
   it('counts the tries at a question, up to the right answer', async () =>
@@ -83,6 +88,13 @@ describe('the history', () => {
       expect(await errorCode(client, ASK, [family, child, round, 2])).toBe(null);
     }));
 
+  it('meets one Pokémon in each round', async () =>
+    inRolledBackTransaction(async (client) => {
+      const { family, child, round } = await newPlayer(client);
+      expect(await errorCode(client, MEET, [family, child, round])).toBe(null);
+      expect(await errorCode(client, MEET, [family, child, round])).toBe('23505');
+    }));
+
   it('knows the same verdicts as the exercises', async () =>
     inRolledBackTransaction(async (client) => {
       const { verdicts } = await one<{ verdicts: string[] }>(
@@ -95,10 +107,20 @@ describe('the history', () => {
 
 describe('withActor', () => {
   const db = createDatabase({ connectionString: appUrl(), maxConnections: 2 });
-  afterAll(async () => db.destroy());
+  const superuser = new pg.Pool({ connectionString: superuserUrl(), max: 1 });
+  const user = randomUUID();
+  beforeAll(async () => {
+    await superuser.query(
+      `INSERT INTO auth.users (id, name, email, email_verified) VALUES ($1, '', $2, true)`,
+      [user, `${user}@example.test`],
+    );
+  });
+  afterAll(async () => {
+    await superuser.query('DELETE FROM auth.users WHERE id = $1', [user]);
+    await Promise.all([db.destroy(), superuser.end()]);
+  });
 
   it('keeps a whole round as the API will, and reads it back as it was', async () => {
-    const user = randomUUID();
     const skill = SKILLS.get('subtraction');
     if (skill === undefined) {
       throw new Error('No subtraction');

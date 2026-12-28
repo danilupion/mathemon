@@ -27,8 +27,13 @@ School exercises for children of any subject and year, with every answer kept, a
   `grading.ts` (kinds of answer), `content.ts` (what a question shows), `numbers.ts`, `round.ts`
 - `packages/db`: Kysely, generated types, `withActor`; database tests in `packages/db/tests`
 - `db/migrations/*.sql` (dbmate, forward-only) and `db/schema.sql` (generated dump; review it in every change)
-- From milestone 2: `apps/api` (Fastify, the only code touching Postgres), `apps/web` (Next.js), `packages/ui`,
-  `packages/i18n`, `e2e`, `helm-charts/mathemon`
+- `apps/api`: Fastify, the only code touching Postgres (`auth/`, `children/`, `rounds/`, `mail/`); its database tests are
+  in `apps/api/tests`
+- `apps/web`: Next.js and Panda CSS. Controls are the browser's own, styled in `src/ui`; no component library
+- `packages/i18n`: every text, the emails' included (`messages/es.json`)
+- `e2e`: Playwright on the standalone build, tablet and phone, with axe on every screen
+- `helm-charts/mathemon`: the umbrella chart; each deployable (`db`, `apps/api`, `apps/web`) has its own `Dockerfile` and
+  `helm-chart`
 
 ## Conventions
 
@@ -36,4 +41,5 @@ School exercises for children of any subject and year, with every answer kept, a
 - Dependencies: latest stable only, exact versions; pnpm's 3-day minimum release age applies.
 - Migrations: SQL only, forward-only once shared, one concern each; then `pnpm db:migrate && pnpm db:types`.
 - What children read is in Spanish as schools in Spain teach it: decimal comma, `×` and `:`, "me llevo 1".
+- A change to a deployable needs a changeset (`pnpm release:note`) naming it, or its image isn't built.
 - Markdown lines under 120 characters.

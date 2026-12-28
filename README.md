@@ -16,13 +16,19 @@ pnpm install
 cp .env.example .env
 pnpm db:up && pnpm db:migrate   # Postgres on 127.0.0.1:5439
 pnpm build && pnpm test && pnpm test:db
+pnpm dev                        # http://localhost:3000; emails are written to the API's log
 ```
+
+The first build downloads the Pokémon's images, which aren't in this repository. The end-to-end tests need their browser
+once: `pnpm --filter @mathemon/e2e exec playwright install --only-shell chromium`.
 
 | Command                                                     | What it does                                                          |
 | ----------------------------------------------------------- | --------------------------------------------------------------------- |
 | `pnpm build` · `pnpm build:check` · `pnpm test`             | Build · type check · unit tests                                       |
 | `pnpm lint` · `pnpm format`                                 | oxlint (type-aware) and Markdown · Prettier                           |
 | `pnpm test:db`                                              | Isolation and history rules, on a test database rebuilt from scratch  |
+| `pnpm test:e2e`                                             | The whole app in a browser, on a tablet and a phone                   |
+| `pnpm lint:charts`                                          | The Helm charts (needs Helm)                                          |
 | `pnpm db:migrate` · `pnpm db:new <name>` · `pnpm db:status` | Apply migrations (refreshes `db/schema.sql`) · new migration · status |
 | `pnpm db:types`                                             | Kysely's types, from the migrated database                            |
 
@@ -35,6 +41,16 @@ pnpm build && pnpm test && pnpm test:db
 
 The catalogue's tests then ask it hundreds of questions and check each one. See
 [ADR-0003](docs/adr/0003-exercises.md).
+
+## Releasing
+
+`pnpm release:note` with every change to a deployable. After CI passes on `main`, the release workflow bumps the
+versions, builds the images that changed (migrations, API, web app) and writes their tags into
+`helm-charts/mathemon/values.yaml`.
+
+A deployment gives the chart its host, gateway, registry and secrets; `helm-charts/mathemon/ci/example-values.yaml` has
+one of everything. It needs Postgres with the three roles in `db/local/init.sh`, a mail server, and the name and email of
+whoever runs it, which the privacy page shows.
 
 ## License
 

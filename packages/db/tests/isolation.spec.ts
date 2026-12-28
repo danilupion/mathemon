@@ -8,6 +8,8 @@ import {
   count,
   errorCode,
   inRolledBackTransaction,
+  MEET,
+  newAccount,
   newPlayer,
   one,
 } from './db.js';
@@ -19,6 +21,7 @@ const TABLES = [
   'app.rounds',
   'app.questions',
   'app.attempts',
+  'app.encounters',
 ];
 
 describe('every table', () => {
@@ -36,6 +39,7 @@ describe('every table', () => {
     inRolledBackTransaction(async (client) => {
       const ana = await newPlayer(client);
       await client.query(ANSWER, [ana.family, ana.child, ana.question, 'correct']);
+      await client.query(MEET, [ana.family, ana.child, ana.round]);
       for (const table of TABLES) {
         expect(await count(client, table), table).toBe(1);
       }
@@ -56,6 +60,21 @@ describe('every table', () => {
     }));
 });
 
+describe("sign-in's tables", () => {
+  it('are closed to the role that acts for families', async () =>
+    inRolledBackTransaction(async (client) => {
+      const { rows } = await client.query<{ name: string }>(
+        `SELECT 'auth.' || relname AS name FROM pg_class
+          WHERE relnamespace = 'auth'::regnamespace AND relkind = 'r'`,
+      );
+      expect(rows.length).toBe(5);
+      await newPlayer(client);
+      for (const { name } of rows) {
+        expect(await errorCode(client, `SELECT 1 FROM ${name}`), name).toBe('42501');
+      }
+    }));
+});
+
 describe('another family', () => {
   it('cannot be written to, whoever is named', async () =>
     inRolledBackTransaction(async (client) => {
@@ -69,12 +88,14 @@ describe('another family', () => {
       expect(
         await errorCode(client, ANSWER, [ana.family, ana.child, ana.question, 'correct']),
       ).toBe('42501');
+      expect(await errorCode(client, MEET, [ana.family, ana.child, ana.round])).toBe('42501');
       // As Leo's own family, but on Ana's child, round or question.
       expect(await errorCode(client, ASK, [leo.family, ana.child, ana.round, 2])).toBe('23503');
       expect(await errorCode(client, ASK, [leo.family, leo.child, ana.round, 2])).toBe('23503');
       expect(
         await errorCode(client, ANSWER, [leo.family, leo.child, ana.question, 'correct']),
       ).toBe('23503');
+      expect(await errorCode(client, MEET, [leo.family, leo.child, ana.round])).toBe('23503');
     }));
 
   it('keeps its children when someone else tries to change or delete them', async () =>
@@ -100,6 +121,9 @@ describe('a family', () => {
     inRolledBackTransaction(async (client) => {
       await as(client, '');
       expect(await errorCode(client, 'SELECT private.create_family()')).toBe('42501');
+      // Nor one that was never signed up.
+      await as(client, randomUUID());
+      expect(await errorCode(client, 'SELECT private.create_family()')).toBe('23503');
       await newPlayer(client);
       expect(await errorCode(client, 'SELECT private.create_family()')).toBe('23505');
     }));
@@ -108,6 +132,7 @@ describe('a family', () => {
     inRolledBackTransaction(async (client) => {
       const ana = await newPlayer(client);
       await client.query(ANSWER, [ana.family, ana.child, ana.question, 'correct']);
+      await client.query(MEET, [ana.family, ana.child, ana.round]);
       const leo = await newPlayer(client);
       await client.query('DELETE FROM app.children WHERE id = $1', [leo.child]);
       expect(await count(client, 'app.rounds')).toBe(0);
@@ -116,10 +141,34 @@ describe('a family', () => {
       await as(client, ana.user);
       await client.query('DELETE FROM app.families');
       await client.query('RESET ROLE');
-      for (const table of ['app.children', 'app.rounds', 'app.questions', 'app.attempts']) {
+      for (const table of TABLES.slice(2)) {
         expect(await count(client, table), table).toBe(0);
       }
       expect(await count(client, 'app.families')).toBe(1);
+    }));
+
+  it('goes with its last account, not before', async () =>
+    inRolledBackTransaction(async (client) => {
+      const ana = await newPlayer(client);
+      await client.query(MEET, [ana.family, ana.child, ana.round]);
+      const other = await newAccount(client);
+      await client.query('INSERT INTO app.family_members (family_id, user_id) VALUES ($1, $2)', [
+        ana.family,
+        other,
+      ]);
+      // As sign-in deletes an account.
+      const leave = async (user: string): Promise<void> => {
+        await client.query('SET LOCAL ROLE mathemon_auth');
+        await client.query('DELETE FROM auth.users WHERE id = $1', [user]);
+        await client.query('RESET ROLE');
+      };
+      await leave(ana.user);
+      expect(await count(client, 'app.families')).toBe(1);
+      expect(await count(client, 'app.children')).toBe(1);
+      await leave(other);
+      for (const table of TABLES) {
+        expect(await count(client, table), table).toBe(0);
+      }
     }));
 
   it('names each child differently, within what a nickname can be', async () =>

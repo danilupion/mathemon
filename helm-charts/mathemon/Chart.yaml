@@ -1,0 +1,16 @@
+apiVersion: v2
+name: mathemon
+description: The whole application (migrations, API and web app)
+type: application
+version: 0.1.0
+appVersion: '0.0.0'
+dependencies:
+  - name: mathemon-migrations
+    version: 0.1.0
+    repository: file://../../db/helm-chart
+  - name: mathemon-api
+    version: 0.1.0
+    repository: file://../../apps/api/helm-chart
+  - name: mathemon-web
+    version: 0.1.0
+    repository: file://../../apps/web/helm-chart

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: mathemon-web
+description: The web app (Next.js) on its host, everything but /api
+type: application
+version: 0.1.0
+appVersion: '0.0.0'

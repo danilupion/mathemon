@@ -29,6 +29,15 @@ CREATE SCHEMA app;
 ALTER SCHEMA app OWNER TO mathemon_owner;
 
 --
+-- Name: auth; Type: SCHEMA; Schema: -; Owner: mathemon_owner
+--
+
+CREATE SCHEMA auth;
+
+
+ALTER SCHEMA auth OWNER TO mathemon_owner;
+
+--
 -- Name: private; Type: SCHEMA; Schema: -; Owner: mathemon_owner
 --
 
@@ -97,6 +106,27 @@ CREATE FUNCTION private.current_user_id() RETURNS uuid
 
 
 ALTER FUNCTION private.current_user_id() OWNER TO mathemon_owner;
+
+--
+-- Name: delete_empty_family(); Type: FUNCTION; Schema: private; Owner: mathemon_owner
+--
+
+CREATE FUNCTION private.delete_empty_family() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  BEGIN
+    -- Two adults leaving at once wait for each other here, so the last one sees that nobody is left.
+    PERFORM 1 FROM app.families f WHERE f.id = OLD.family_id FOR UPDATE;
+    DELETE FROM app.families f
+     WHERE f.id = OLD.family_id
+       AND NOT EXISTS (SELECT 1 FROM app.family_members m WHERE m.family_id = OLD.family_id);
+    RETURN NULL;
+  END
+  $$;
+
+
+ALTER FUNCTION private.delete_empty_family() OWNER TO mathemon_owner;
 
 --
 -- Name: finish_round(); Type: FUNCTION; Schema: private; Owner: mathemon_owner
@@ -226,6 +256,24 @@ CREATE TABLE app.children (
 ALTER TABLE app.children OWNER TO mathemon_owner;
 
 --
+-- Name: encounters; Type: TABLE; Schema: app; Owner: mathemon_owner
+--
+
+CREATE TABLE app.encounters (
+    id uuid DEFAULT uuidv7() NOT NULL,
+    family_id uuid NOT NULL,
+    child_id uuid NOT NULL,
+    round_id uuid NOT NULL,
+    species smallint NOT NULL,
+    caught boolean NOT NULL,
+    met_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT encounters_species_check CHECK ((species > 0))
+);
+
+
+ALTER TABLE app.encounters OWNER TO mathemon_owner;
+
+--
 -- Name: families; Type: TABLE; Schema: app; Owner: mathemon_owner
 --
 
@@ -299,6 +347,122 @@ CREATE TABLE app.rounds (
 ALTER TABLE app.rounds OWNER TO mathemon_owner;
 
 --
+-- Name: accounts; Type: TABLE; Schema: auth; Owner: mathemon_owner
+--
+
+CREATE TABLE auth.accounts (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    account_id text NOT NULL,
+    provider_id text NOT NULL,
+    user_id uuid NOT NULL,
+    access_token text,
+    refresh_token text,
+    id_token text,
+    access_token_expires_at timestamp with time zone,
+    refresh_token_expires_at timestamp with time zone,
+    scope text,
+    password text,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp with time zone NOT NULL
+);
+
+
+ALTER TABLE auth.accounts OWNER TO mathemon_owner;
+
+--
+-- Name: rate_limits; Type: TABLE; Schema: auth; Owner: mathemon_owner
+--
+
+CREATE TABLE auth.rate_limits (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    key text NOT NULL,
+    count integer NOT NULL,
+    last_request bigint NOT NULL
+);
+
+
+ALTER TABLE auth.rate_limits OWNER TO mathemon_owner;
+
+--
+-- Name: COLUMN rate_limits.key; Type: COMMENT; Schema: auth; Owner: mathemon_owner
+--
+
+COMMENT ON COLUMN auth.rate_limits.key IS 'personal data';
+
+
+--
+-- Name: sessions; Type: TABLE; Schema: auth; Owner: mathemon_owner
+--
+
+CREATE TABLE auth.sessions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    token text NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    ip_address text,
+    user_agent text,
+    user_id uuid NOT NULL
+);
+
+
+ALTER TABLE auth.sessions OWNER TO mathemon_owner;
+
+--
+-- Name: COLUMN sessions.ip_address; Type: COMMENT; Schema: auth; Owner: mathemon_owner
+--
+
+COMMENT ON COLUMN auth.sessions.ip_address IS 'personal data';
+
+
+--
+-- Name: COLUMN sessions.user_agent; Type: COMMENT; Schema: auth; Owner: mathemon_owner
+--
+
+COMMENT ON COLUMN auth.sessions.user_agent IS 'personal data';
+
+
+--
+-- Name: users; Type: TABLE; Schema: auth; Owner: mathemon_owner
+--
+
+CREATE TABLE auth.users (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name text NOT NULL,
+    email text NOT NULL,
+    email_verified boolean NOT NULL,
+    image text,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+
+ALTER TABLE auth.users OWNER TO mathemon_owner;
+
+--
+-- Name: COLUMN users.email; Type: COMMENT; Schema: auth; Owner: mathemon_owner
+--
+
+COMMENT ON COLUMN auth.users.email IS 'personal data';
+
+
+--
+-- Name: verifications; Type: TABLE; Schema: auth; Owner: mathemon_owner
+--
+
+CREATE TABLE auth.verifications (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    identifier text NOT NULL,
+    value text NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+
+ALTER TABLE auth.verifications OWNER TO mathemon_owner;
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: mathemon_owner
 --
 
@@ -347,6 +511,22 @@ ALTER TABLE ONLY app.children
 
 ALTER TABLE ONLY app.children
     ADD CONSTRAINT children_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: encounters encounters_pkey; Type: CONSTRAINT; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY app.encounters
+    ADD CONSTRAINT encounters_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: encounters encounters_round_id_key; Type: CONSTRAINT; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY app.encounters
+    ADD CONSTRAINT encounters_round_id_key UNIQUE (round_id);
 
 
 --
@@ -414,6 +594,70 @@ ALTER TABLE ONLY app.rounds
 
 
 --
+-- Name: accounts accounts_pkey; Type: CONSTRAINT; Schema: auth; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY auth.accounts
+    ADD CONSTRAINT accounts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: rate_limits rate_limits_key_key; Type: CONSTRAINT; Schema: auth; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY auth.rate_limits
+    ADD CONSTRAINT rate_limits_key_key UNIQUE (key);
+
+
+--
+-- Name: rate_limits rate_limits_pkey; Type: CONSTRAINT; Schema: auth; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY auth.rate_limits
+    ADD CONSTRAINT rate_limits_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sessions sessions_pkey; Type: CONSTRAINT; Schema: auth; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY auth.sessions
+    ADD CONSTRAINT sessions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sessions sessions_token_key; Type: CONSTRAINT; Schema: auth; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY auth.sessions
+    ADD CONSTRAINT sessions_token_key UNIQUE (token);
+
+
+--
+-- Name: users users_email_key; Type: CONSTRAINT; Schema: auth; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY auth.users
+    ADD CONSTRAINT users_email_key UNIQUE (email);
+
+
+--
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: auth; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY auth.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: verifications verifications_pkey; Type: CONSTRAINT; Schema: auth; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY auth.verifications
+    ADD CONSTRAINT verifications_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: mathemon_owner
 --
 
@@ -429,10 +673,45 @@ CREATE INDEX attempts_by_child ON app.attempts USING btree (family_id, child_id,
 
 
 --
+-- Name: encounters_by_child; Type: INDEX; Schema: app; Owner: mathemon_owner
+--
+
+CREATE INDEX encounters_by_child ON app.encounters USING btree (family_id, child_id, species);
+
+
+--
 -- Name: questions_by_skill; Type: INDEX; Schema: app; Owner: mathemon_owner
 --
 
 CREATE INDEX questions_by_skill ON app.questions USING btree (family_id, child_id, skill, asked_at DESC);
+
+
+--
+-- Name: accounts_user_id_idx; Type: INDEX; Schema: auth; Owner: mathemon_owner
+--
+
+CREATE INDEX accounts_user_id_idx ON auth.accounts USING btree (user_id);
+
+
+--
+-- Name: sessions_user_id_idx; Type: INDEX; Schema: auth; Owner: mathemon_owner
+--
+
+CREATE INDEX sessions_user_id_idx ON auth.sessions USING btree (user_id);
+
+
+--
+-- Name: verifications_identifier_idx; Type: INDEX; Schema: auth; Owner: mathemon_owner
+--
+
+CREATE INDEX verifications_identifier_idx ON auth.verifications USING btree (identifier);
+
+
+--
+-- Name: family_members delete_empty_family; Type: TRIGGER; Schema: app; Owner: mathemon_owner
+--
+
+CREATE TRIGGER delete_empty_family AFTER DELETE ON app.family_members FOR EACH ROW EXECUTE FUNCTION private.delete_empty_family();
 
 
 --
@@ -447,6 +726,13 @@ CREATE TRIGGER finish_round BEFORE UPDATE ON app.rounds FOR EACH ROW EXECUTE FUN
 --
 
 CREATE TRIGGER forbid_update BEFORE UPDATE ON app.attempts FOR EACH ROW EXECUTE FUNCTION private.forbid_update();
+
+
+--
+-- Name: encounters forbid_update; Type: TRIGGER; Schema: app; Owner: mathemon_owner
+--
+
+CREATE TRIGGER forbid_update BEFORE UPDATE ON app.encounters FOR EACH ROW EXECUTE FUNCTION private.forbid_update();
 
 
 --
@@ -480,11 +766,27 @@ ALTER TABLE ONLY app.children
 
 
 --
+-- Name: encounters encounters_family_id_child_id_round_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY app.encounters
+    ADD CONSTRAINT encounters_family_id_child_id_round_id_fkey FOREIGN KEY (family_id, child_id, round_id) REFERENCES app.rounds(family_id, child_id, id) ON DELETE CASCADE;
+
+
+--
 -- Name: family_members family_members_family_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: mathemon_owner
 --
 
 ALTER TABLE ONLY app.family_members
     ADD CONSTRAINT family_members_family_id_fkey FOREIGN KEY (family_id) REFERENCES app.families(id) ON DELETE CASCADE;
+
+
+--
+-- Name: family_members family_members_user_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY app.family_members
+    ADD CONSTRAINT family_members_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 
 --
@@ -504,6 +806,22 @@ ALTER TABLE ONLY app.rounds
 
 
 --
+-- Name: accounts accounts_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY auth.accounts
+    ADD CONSTRAINT accounts_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: sessions sessions_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY auth.sessions
+    ADD CONSTRAINT sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: attempts; Type: ROW SECURITY; Schema: app; Owner: mathemon_owner
 --
 
@@ -514,6 +832,12 @@ ALTER TABLE app.attempts ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE app.children ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: encounters; Type: ROW SECURITY; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE app.encounters ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: families; Type: ROW SECURITY; Schema: app; Owner: mathemon_owner
@@ -539,6 +863,13 @@ CREATE POLICY own_family ON app.attempts TO mathemon_app USING ((family_id = ( S
 --
 
 CREATE POLICY own_family ON app.children TO mathemon_app USING ((family_id = ( SELECT private.my_family() AS my_family))) WITH CHECK ((family_id = ( SELECT private.my_family() AS my_family)));
+
+
+--
+-- Name: encounters own_family; Type: POLICY; Schema: app; Owner: mathemon_owner
+--
+
+CREATE POLICY own_family ON app.encounters TO mathemon_app USING ((family_id = ( SELECT private.my_family() AS my_family))) WITH CHECK ((family_id = ( SELECT private.my_family() AS my_family)));
 
 
 --
@@ -589,6 +920,13 @@ GRANT USAGE ON SCHEMA app TO mathemon_app;
 
 
 --
+-- Name: SCHEMA auth; Type: ACL; Schema: -; Owner: mathemon_owner
+--
+
+GRANT USAGE ON SCHEMA auth TO mathemon_auth;
+
+
+--
 -- Name: SCHEMA private; Type: ACL; Schema: -; Owner: mathemon_owner
 --
 
@@ -632,6 +970,13 @@ GRANT ALL ON FUNCTION private.create_family() TO mathemon_app;
 
 REVOKE ALL ON FUNCTION private.current_user_id() FROM PUBLIC;
 GRANT ALL ON FUNCTION private.current_user_id() TO mathemon_app;
+
+
+--
+-- Name: FUNCTION delete_empty_family(); Type: ACL; Schema: private; Owner: mathemon_owner
+--
+
+REVOKE ALL ON FUNCTION private.delete_empty_family() FROM PUBLIC;
 
 
 --
@@ -745,6 +1090,48 @@ GRANT INSERT(nickname),UPDATE(nickname) ON TABLE app.children TO mathemon_app;
 --
 
 GRANT INSERT(school_year),UPDATE(school_year) ON TABLE app.children TO mathemon_app;
+
+
+--
+-- Name: TABLE encounters; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT SELECT ON TABLE app.encounters TO mathemon_app;
+
+
+--
+-- Name: COLUMN encounters.family_id; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT INSERT(family_id) ON TABLE app.encounters TO mathemon_app;
+
+
+--
+-- Name: COLUMN encounters.child_id; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT INSERT(child_id) ON TABLE app.encounters TO mathemon_app;
+
+
+--
+-- Name: COLUMN encounters.round_id; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT INSERT(round_id) ON TABLE app.encounters TO mathemon_app;
+
+
+--
+-- Name: COLUMN encounters.species; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT INSERT(species) ON TABLE app.encounters TO mathemon_app;
+
+
+--
+-- Name: COLUMN encounters.caught; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT INSERT(caught) ON TABLE app.encounters TO mathemon_app;
 
 
 --
@@ -885,6 +1272,41 @@ GRANT INSERT(kind) ON TABLE app.rounds TO mathemon_app;
 --
 
 GRANT UPDATE(finished_at) ON TABLE app.rounds TO mathemon_app;
+
+
+--
+-- Name: TABLE accounts; Type: ACL; Schema: auth; Owner: mathemon_owner
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.accounts TO mathemon_auth;
+
+
+--
+-- Name: TABLE rate_limits; Type: ACL; Schema: auth; Owner: mathemon_owner
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.rate_limits TO mathemon_auth;
+
+
+--
+-- Name: TABLE sessions; Type: ACL; Schema: auth; Owner: mathemon_owner
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.sessions TO mathemon_auth;
+
+
+--
+-- Name: TABLE users; Type: ACL; Schema: auth; Owner: mathemon_owner
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.users TO mathemon_auth;
+
+
+--
+-- Name: TABLE verifications; Type: ACL; Schema: auth; Owner: mathemon_owner
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE auth.verifications TO mathemon_auth;
 
 
 --

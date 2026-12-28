@@ -1,0 +1,11 @@
+name: Pokémon images
+description: >-
+  Keep the images the web app's build downloads (apps/web/scripts/fetch-pokemon.js) between runs, so they aren't asked
+  for again every time
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: apps/web/public/pokemon
+        key: pokemon-images-${{ hashFiles('apps/web/scripts/fetch-pokemon.js') }}
