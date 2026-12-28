@@ -3,12 +3,12 @@
 mathemon-migrations:
   nameOverride: migrations
   image:
-    tag: ''
+    tag: '0.1.0.80bc8b5'
 mathemon-api:
   nameOverride: api
   image:
-    tag: ''
+    tag: '0.2.0.80bc8b5'
 mathemon-web:
   nameOverride: web
   image:
-    tag: ''
+    tag: '0.2.0.80bc8b5'
