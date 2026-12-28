@@ -15,3 +15,5 @@ ignores:
   - '**/CHANGELOG.md'
   # Written by `changeset add`: front matter and a sentence, with no heading
   - '.changeset/*.md'
+  # Written by `next dev`, kept as it writes it
+  - 'apps/*/AGENTS.md'

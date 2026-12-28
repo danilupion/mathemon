@@ -5,3 +5,5 @@ packages/db/src/generated/**
 **/helm-chart/templates/**
 helm-charts/*/templates/**
 helm-charts/*/charts/**
+# Written by `next dev`, kept as it writes it
+apps/*/AGENTS.md
