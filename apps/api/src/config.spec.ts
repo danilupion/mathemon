@@ -7,8 +7,8 @@ const ENV = {
   APP_DATABASE_URL: 'postgres://app',
   AUTH_DATABASE_URL: 'postgres://auth',
   BETTER_AUTH_SECRET: 'x'.repeat(32),
-  SMTP_URL: 'smtp://mail.example.test',
-  MAIL_FROM: 'mathemon@example.test',
+  GOOGLE_CLIENT_ID: 'client',
+  GOOGLE_CLIENT_SECRET: 'client-secret',
 };
 
 describe('loadConfig', () => {
@@ -16,7 +16,7 @@ describe('loadConfig', () => {
     expect(loadConfig(ENV)).toMatchObject({
       port: 4000,
       appOrigin: ENV.APP_ORIGIN,
-      mail: { kind: 'smtp', from: ENV.MAIL_FROM },
+      google: { clientId: 'client', clientSecret: 'client-secret' },
     });
   });
 
@@ -34,19 +34,15 @@ describe('loadConfig', () => {
     );
   });
 
-  it('keeps email on this machine only when the app is on it too', () => {
-    const { SMTP_URL: _, ...withoutMail } = ENV;
-    expect(() => loadConfig(withoutMail)).toThrow('SMTP_URL is not set');
-    expect(loadConfig({ ...withoutMail, APP_ORIGIN: 'http://localhost:3000' }).mail).toEqual({
-      kind: 'local',
-      folder: undefined,
-    });
-  });
-
-  it('wants the sender as an address alone', () => {
-    expect(() => loadConfig({ ...ENV, MAIL_FROM: 'Mathemon <mathemon@example.test>' })).toThrow(
-      'MAIL_FROM',
+  it('lets something stand in for Google only when the app is on this machine', () => {
+    const GOOGLE_AUTHORIZATION_ENDPOINT = 'http://127.0.0.1:4001/';
+    expect(() => loadConfig({ ...ENV, GOOGLE_AUTHORIZATION_ENDPOINT })).toThrow(
+      'GOOGLE_AUTHORIZATION_ENDPOINT',
     );
+    expect(
+      loadConfig({ ...ENV, APP_ORIGIN: 'http://localhost:3000', GOOGLE_AUTHORIZATION_ENDPOINT })
+        .google.authorizationEndpoint,
+    ).toBe(GOOGLE_AUTHORIZATION_ENDPOINT);
   });
 
   it('never repeats a secret in an error', () => {

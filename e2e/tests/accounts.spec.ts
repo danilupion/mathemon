@@ -1,6 +1,14 @@
 import { expect } from '@playwright/test';
 
-import { addFirstChild, expectAccessible, linkSentTo, PASSWORD, signUp, test } from './helpers.ts';
+import {
+  addFirstChild,
+  continueWithGoogle,
+  expectAccessible,
+  newEmail,
+  signedInAnHourAgo,
+  signUp,
+  test,
+} from './helpers.ts';
 
 test('a family changes who plays, and deletes everything', async ({ page }) => {
   const email = await signUp(page);
@@ -26,48 +34,52 @@ test('a family changes who plays, and deletes everything', async ({ page }) => {
   await mayor.getByRole('button', { name: 'Borrar todo' }).click();
   await expect(mayor).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Borrar la cuenta' }).first().click();
-  const remove = page.getByRole('dialog', { name: '¿Borrar la cuenta?' });
-  await remove.getByLabel('Contraseña').fill('no es esta frase');
-  await remove.getByRole('button', { name: 'Borrar la cuenta' }).click();
-  await expect(remove.getByRole('alert')).toHaveText('La contraseña no es correcta.');
-  await remove.getByLabel('Contraseña').fill(PASSWORD);
-  await remove.getByRole('button', { name: 'Borrar la cuenta' }).click();
+  await signedInAnHourAgo(email);
+  await page.getByRole('link', { name: 'Borrar la cuenta' }).click();
+  await expect(page.getByText('entra otra vez con Google')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Continuar con Google' }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('No has terminado');
+  await page.getByRole('button', { name: 'Continuar con Google' }).click();
+  // Google is told which account it's about.
+  await expect(page.getByLabel('Correo')).toHaveValue(email);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expectAccessible(page);
+  const word = page.getByLabel('Para confirmar, escribe «borrar»');
+  await word.fill('no');
+  await page.getByRole('button', { name: 'Borrar la cuenta' }).click();
+  await expect(word).toHaveJSProperty('validity.valid', false);
+  await word.fill('borrar');
+  await page.getByRole('button', { name: 'Borrar la cuenta' }).click();
   await expect(page.getByRole('link', { name: 'Crear una cuenta' })).toBeVisible();
 
   await page.goto('/entrar');
-  await page.getByLabel('Correo electrónico').fill(email);
-  await page.getByLabel('Contraseña').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await continueWithGoogle(page, email);
   await expect(page.getByRole('main').getByRole('alert')).toHaveText(
-    'El correo o la contraseña no son correctos.',
+    'Todavía no hay ninguna cuenta con ese Google. Prueba con otro o crea una cuenta.',
   );
 });
 
-test('a forgotten password is changed from an email', async ({ page }) => {
-  const email = await signUp(page);
+test('a family leaves and comes back with the same Google', async ({ page }) => {
+  await page.goto('/registro');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Continuar con Google' }).click();
+  // Not without saying they're an adult.
+  await expect(page).toHaveURL('/registro');
+  const email = await signUp(page, newEmail());
   await page.goto('/familia');
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await page.getByRole('main').getByRole('link', { name: 'Ya tengo cuenta' }).click();
   await expectAccessible(page);
-  await page.getByRole('link', { name: 'He olvidado la contraseña' }).click();
-  await expectAccessible(page);
-  await page.getByLabel('Correo electrónico').fill(email);
-  await page.getByRole('button', { name: 'Enviar el enlace' }).click();
-  await expect(page.getByRole('heading', { name: 'Mira tu correo' })).toBeVisible();
 
-  await expect(async () => {
-    expect(await linkSentTo(email)).toContain('/nueva-contrasena');
-  }).toPass({ timeout: 5000 });
-  await page.goto(await linkSentTo(email));
+  await page.getByRole('button', { name: 'Continuar con Google' }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(
+    'No has terminado de entrar con Google. Prueba otra vez cuando quieras.',
+  );
   await expectAccessible(page);
-  await page.getByLabel('Contraseña nueva').fill('otra frase de ejemplo');
-  await page.getByRole('button', { name: 'Guardar la contraseña' }).click();
-  await expect(page.getByRole('heading', { name: 'Contraseña cambiada' })).toBeVisible();
-  await page.getByRole('main').getByRole('link', { name: 'Entrar' }).click();
-  await page.getByLabel('Correo electrónico').fill(email);
-  await page.getByLabel('Contraseña').fill('otra frase de ejemplo');
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await continueWithGoogle(page, email);
   await expect(page.getByRole('heading', { name: 'Añade a quien va a jugar' })).toBeVisible();
 });
 

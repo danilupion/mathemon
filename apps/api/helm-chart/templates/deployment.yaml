@@ -58,13 +58,13 @@ spec:
                 secretKeyRef:
                   name: {{ required "authSecret.name is required" .Values.authSecret.name }}
                   key: {{ .Values.authSecret.key }}
-            - name: SMTP_URL
+            - name: GOOGLE_CLIENT_ID
+              value: {{ required "google.clientId is required" .Values.google.clientId | quote }}
+            - name: GOOGLE_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: {{ required "mail.smtpUrlSecret.name is required" .Values.mail.smtpUrlSecret.name }}
-                  key: {{ .Values.mail.smtpUrlSecret.key }}
-            - name: MAIL_FROM
-              value: {{ required "mail.from is required" .Values.mail.from | quote }}
+                  name: {{ required "google.clientSecret.name is required" .Values.google.clientSecret.name }}
+                  key: {{ .Values.google.clientSecret.key }}
           readinessProbe:
             httpGet:
               path: /healthz

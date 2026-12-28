@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { MAIL_FOLDER, ORIGIN, PORTS, SECRET, urls } from './env.ts';
+import { ORIGIN, PORTS, SECRET, urls } from './env.ts';
 
 const { app, auth } = urls();
 
@@ -28,7 +28,8 @@ export default defineConfig({
   webServer: [
     {
       name: 'api',
-      command: 'node dist/server.js',
+      // With the page that stands in for Google's, on another host than the app, as Google's is.
+      command: 'node --import ./dev/serve-google.ts dist/server.js',
       cwd: '../apps/api',
       url: `http://127.0.0.1:${PORTS.api}/healthz`,
       env: {
@@ -38,7 +39,9 @@ export default defineConfig({
         BETTER_AUTH_SECRET: SECRET,
         APP_DATABASE_URL: app,
         AUTH_DATABASE_URL: auth,
-        MAIL_FOLDER,
+        GOOGLE_CLIENT_ID: 'e2e',
+        GOOGLE_CLIENT_SECRET: 'e2e',
+        GOOGLE_AUTHORIZATION_ENDPOINT: `http://127.0.0.1:${PORTS.google}/`,
       },
     },
     {

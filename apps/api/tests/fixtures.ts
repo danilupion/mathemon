@@ -1,3 +1,4 @@
+import type { SignInReason } from '@mathemon/domain/requests';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 
 import { createAuthPool } from '@mathemon/db/auth-pool';
@@ -6,12 +7,11 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { vi } from 'vitest';
 
-import type { MailMessage } from '../src/mail/mailer.js';
-
+import { createStandInGoogle, type Person } from '../dev/stand-in-google.js';
 import { buildApp } from '../src/app.js';
 import { createAuth } from '../src/auth/auth.js';
-import { createAccountMail } from '../src/mail/account-mail.js';
 
 const envFile = fileURLToPath(new URL('../../../.env', import.meta.url));
 if (existsSync(envFile)) {
@@ -27,7 +27,6 @@ export const env = (name: string): string => {
 };
 
 export const APP_ORIGIN = 'https://mathemon.example.test';
-export const PASSWORD = 'una frase de ejemplo';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
@@ -73,12 +72,13 @@ const openBrowser = (app: FastifyInstance): Browser => {
   };
 };
 
-/** The API as it runs, on mathemon_test with production's roles; its emails are kept in `mail`. */
+/** The API as it runs, on mathemon_test with production's roles; a stand-in for Google says who comes. */
 export const createHarness = () => {
   const authPool = createAuthPool({ connectionString: env('TEST_AUTH_DATABASE_URL') });
   const db = createDatabase({ connectionString: env('TEST_APP_DATABASE_URL'), maxConnections: 4 });
   const superuser = new pg.Pool({ connectionString: env('TEST_SUPERUSER_DATABASE_URL'), max: 1 });
-  const mail: MailMessage[] = [];
+  const google = createStandInGoogle();
+  vi.stubGlobal('fetch', google.answering(fetch));
   const app = buildApp({
     appOrigin: APP_ORIGIN,
     db,
@@ -86,17 +86,7 @@ export const createHarness = () => {
       pool: authPool,
       secret: 'a-test-secret-of-at-least-thirty-two-characters',
       appOrigin: APP_ORIGIN,
-      mail: createAccountMail(
-        {
-          send: async (message) => {
-            mail.push(message);
-          },
-        },
-        APP_ORIGIN,
-      ),
-      onMailError: (error) => {
-        throw error;
-      },
+      google: { clientId: 'a-client', clientSecret: 'its-secret' },
     }),
   });
 
@@ -106,33 +96,45 @@ export const createHarness = () => {
     emails.push(email);
     return email;
   };
-  const mailTo = (email: string): MailMessage[] => mail.filter(({ to }) => to === email);
-  /** The token in the last link sent to an address. */
-  const tokenFor = (email: string): string => {
-    const token = /#token=(\S+)/.exec(mailTo(email).at(-1)?.text ?? '')?.[1];
-    if (!token) {
-      throw new Error('No link was sent');
+  /** Asks to go to Google, which answers where. */
+  const toGoogle = async (browser: Browser, reason: SignInReason): Promise<URL> => {
+    const response = await browser.send('POST', '/api/auth/google', { reason });
+    if (response.statusCode !== 200) {
+      throw new Error(`Going to Google answered ${response.statusCode}: ${response.body}`);
     }
-    return decodeURIComponent(token);
+    return new URL(response.json<{ url: string }>().url);
   };
+  /** Comes back from it, to the address it gives: where the API sends the browser next. */
+  const back = async (browser: Browser, address: string): Promise<string | undefined> => {
+    const { pathname, search } = new URL(address);
+    // Another site's page sent it there, so there's no `Origin`.
+    const response = await browser.send('GET', `${pathname}${search}`, undefined, { origin: '' });
+    return response.headers.location;
+  };
+  /** The whole way, as a person at Google: where it ends. */
+  const goThrough = async (
+    browser: Browser,
+    person: Person,
+    reason: SignInReason = 'signUp',
+  ): Promise<string | undefined> =>
+    back(browser, google.approve(await toGoogle(browser, reason), person));
 
   /** A browser signed in to a new account, made through the app's own steps. */
   const family = async (): Promise<Browser & { email: string }> => {
     const browser = openBrowser(app);
     const email = newEmail();
-    await browser.send('POST', '/api/auth/sign-up/email', { email, password: PASSWORD });
-    const verified = await browser.send('POST', '/api/auth/verify-email', {
-      token: tokenFor(email),
-    });
-    if (verified.statusCode !== 200) {
-      throw new Error(`Verifying answered ${verified.statusCode}: ${verified.body}`);
+    const location = await goThrough(browser, { email });
+    if (location !== '/') {
+      throw new Error(`Signing up ended at ${location}`);
     }
     return { ...browser, email };
   };
 
   return {
-    mailTo,
-    tokenFor,
+    google,
+    toGoogle,
+    back,
+    goThrough,
     newEmail,
     family,
     browser: () => openBrowser(app),

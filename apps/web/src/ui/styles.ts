@@ -40,6 +40,13 @@ export const button = cva({
         px: '3',
         _hover: { textDecoration: 'underline' },
       },
+      // Google's own colours for its button, the same on light and dark.
+      google: {
+        bg: 'white',
+        borderColor: '#747775',
+        color: '#1f1f1f',
+        _hover: { bg: '#f2f2f2' },
+      },
       danger: { bg: 'dex', borderColor: 'dex', color: 'white' },
     },
     size: { md: {}, lg: { minH: '16', px: '8', fontSize: 'xl' } },

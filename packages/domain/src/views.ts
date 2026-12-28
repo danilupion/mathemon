@@ -78,3 +78,10 @@ export interface PokedexEntry {
   readonly met: number;
   readonly caught: number;
 }
+
+/** Who is signed in. */
+export interface SessionView {
+  email: string;
+  /** Signed in moments ago, which deleting the account asks for. */
+  recent: boolean;
+}

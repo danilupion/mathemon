@@ -6,8 +6,6 @@ import { buildApp } from './app.js';
 import { createAuth } from './auth/auth.js';
 import { forgetExpired } from './auth/forget.js';
 import { loadConfig } from './config.js';
-import { createAccountMail } from './mail/account-mail.js';
-import { createMailer } from './mail/mailer.js';
 
 const config = loadConfig(process.env);
 
@@ -40,12 +38,7 @@ const server = buildApp({
     pool: authPool,
     secret: config.authSecret,
     appOrigin: config.appOrigin,
-    mail: createAccountMail(createMailer(config.mail), config.appOrigin),
-    // Its code only: a mail server's message can quote the address.
-    onMailError: (error) => {
-      const { code } = (error ?? {}) as { code?: unknown };
-      server.log.error({ code }, 'An email could not be sent');
-    },
+    google: config.google,
   }),
 });
 

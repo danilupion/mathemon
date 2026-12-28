@@ -33,7 +33,6 @@ export const authSchema = {
     },
   },
   verification: { modelName: 'verifications', fields: { expiresAt: 'expires_at', ...timestamps } },
-  emailAndPassword: { enabled: true },
   rateLimit: {
     enabled: true,
     storage: 'database',

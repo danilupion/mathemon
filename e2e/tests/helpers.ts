@@ -1,12 +1,9 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { test as base, expect, type Page } from '@playwright/test';
 import { randomInt, randomUUID } from 'node:crypto';
-import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import pg from 'pg';
 
-import { MAIL_FOLDER } from '../env.ts';
-
-export const PASSWORD = 'una frase de ejemplo';
+import { urls } from '../env.ts';
 
 /** Each test is a visitor of its own, and fails if a page breaks or its security policy blocks something. */
 export const test = base.extend<{ page: Page }>({
@@ -29,40 +26,32 @@ export const test = base.extend<{ page: Page }>({
 
 export const newEmail = (): string => `familia-${randomUUID()}@example.test`;
 
-/** The link in the last email sent to an address. */
-export const linkSentTo = async (email: string): Promise<string> => {
-  let link: string | undefined;
-  await expect(async () => {
-    const files = (await readdir(MAIL_FOLDER)).toSorted();
-    const mail = await Promise.all(
-      files.map(
-        async (file) =>
-          JSON.parse(await readFile(join(MAIL_FOLDER, file), 'utf8')) as {
-            to: string;
-            text: string;
-          },
-      ),
-    );
-    link = /https?:\/\/\S+#token=\S+/.exec(
-      mail.findLast(({ to }) => to === email)?.text ?? '',
-    )?.[0];
-    expect(link).toBeDefined();
-  }).toPass({ timeout: 5000 });
-  return link ?? '';
+/** Presses the app's button and, on the page that stands in for Google's, says who they are. */
+export const continueWithGoogle = async (page: Page, email: string): Promise<void> => {
+  await page.getByRole('button', { name: 'Continuar con Google' }).click();
+  await page.getByLabel('Correo').fill(email);
+  await page.getByRole('button', { name: 'Continuar' }).click();
 };
 
 /** Signs a new family up through the app, up to choosing who plays. */
 export const signUp = async (page: Page, email = newEmail()): Promise<string> => {
   await page.goto('/registro');
-  await page.getByLabel('Correo electrónico').fill(email);
-  await page.getByLabel('Contraseña').fill(PASSWORD);
   await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Crear la cuenta' }).click();
-  await expect(page.getByRole('heading', { name: 'Mira tu correo' })).toBeVisible();
-  await page.goto(await linkSentTo(email));
-  await page.getByRole('button', { name: 'Confirmar y entrar' }).click();
+  await continueWithGoogle(page, email);
   await expect(page.getByRole('heading', { name: 'Añade a quien va a jugar' })).toBeVisible();
   return email;
+};
+
+/** As if they had signed in an hour ago, which no test can wait for. */
+export const signedInAnHourAgo = async (email: string): Promise<void> => {
+  const client = new pg.Client({ connectionString: urls().superuserHere });
+  await client.connect();
+  await client.query(
+    `UPDATE auth.sessions s SET created_at = now() - interval '1 hour'
+       FROM auth.users u WHERE u.id = s.user_id AND u.email = $1`,
+    [email],
+  );
+  await client.end();
 };
 
 export const addFirstChild = async (page: Page, nickname: string, year: string): Promise<void> => {
@@ -96,14 +85,19 @@ export const workOut = async (page: Page): Promise<number> => {
   return work(number(a), number(b));
 };
 
-/** Nothing axe finds wrong, to WCAG 2.2 AA, and nothing wider than the screen. */
+/** Nothing axe finds wrong, to WCAG 2.2 AA, on light and on dark, and nothing wider than the screen. */
 export const expectAccessible = async (page: Page): Promise<void> => {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  expect(
-    violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`),
-  ).toEqual([]);
+  for (const colorScheme of ['dark', 'light'] as const) {
+    // Without the transitions, which would be measured half way.
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(
+      violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`),
+      `on ${colorScheme}`,
+    ).toEqual([]);
+  }
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
   ).toBeLessThanOrEqual(0);

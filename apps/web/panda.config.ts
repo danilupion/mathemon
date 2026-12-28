@@ -48,7 +48,7 @@ export default defineConfig({
           goodSoft: mode('#dcf4e6', '#133626'),
           retry: mode('#8a4b00', '#ffc46b'),
           retrySoft: mode('#ffefd2', '#3b2a0c'),
-          dex: mode('#c81e3a', '#e8455e'),
+          dex: mode('#c81e3a', '#d42a46'),
         },
         shadows: {
           card: mode('0 1px 2px #16233d1f, 0 6px 20px -8px #16233d33', '0 0 0 1px #ffffff14'),

@@ -15,7 +15,6 @@
 **/*.tsbuildinfo
 **/test-results
 **/playwright-report
-e2e/.mail
 docs
 
 # Local env files must never reach an image build (next build would load them).

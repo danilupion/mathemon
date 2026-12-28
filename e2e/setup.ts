@@ -1,13 +1,13 @@
-// Before every run: the e2e database is made again from the migrations, as the owner; there's no old mail; and the web
-// app's standalone server has its files beside it, as in its image.
+// Before every run: the e2e database is made again from the migrations, as the owner, and the web app's
+// standalone server has its files beside it, as in its image.
 import { resolveBinary } from 'dbmate';
 import { execFile } from 'node:child_process';
-import { cp, rm } from 'node:fs/promises';
+import { cp } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import pg from 'pg';
 
-import { DATABASE, MAIL_FOLDER, urls } from './env.ts';
+import { DATABASE, urls } from './env.ts';
 
 const { superuser, owner } = urls();
 
@@ -26,7 +26,6 @@ await promisify(execFile)(resolveBinary(), [
   '--no-dump-schema',
   'up',
 ]);
-await rm(MAIL_FOLDER, { recursive: true, force: true });
 
 const web = new URL('../apps/web/', import.meta.url);
 const standalone = new URL('.next/standalone/apps/web/', web);

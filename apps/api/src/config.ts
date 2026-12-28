@@ -3,20 +3,24 @@ export interface ApiConfig {
   host: string;
   port: number;
   logLevel: string;
-  /** The app's origin: the only one writes may come from, and where the links in emails lead. */
+  /** The app's origin: the only one writes may come from, and where Google sends people back. */
   appOrigin: string;
   /** mathemon_app's connection: every signed-in request, through withActor (ADR-0002 §2). */
   appDatabaseUrl: string;
   /** mathemon_auth's connection: sign-in's tables only (ADR-0002 §3). */
   authDatabaseUrl: string;
-  /** Signs session cookies and the links that verify an email. */
+  /** Signs session cookies. */
   authSecret: string;
-  mail: MailConfig;
+  google: GoogleConfig;
 }
 
-/** Where email goes: a mail server or, on this machine only, a folder (or the log without one). */
-export type MailConfig =
-  { kind: 'smtp'; smtpUrl: string; from: string } | { kind: 'local'; folder: string | undefined };
+/** The OAuth client people sign in with. */
+export interface GoogleConfig {
+  clientId: string;
+  clientSecret: string;
+  /** On this machine only: a page that stands in for Google's (apps/api/dev). */
+  authorizationEndpoint?: string;
+}
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'];
 
@@ -50,24 +54,19 @@ const readOrigin = (value: string): URL => {
   return url;
 };
 
-/** The address alone: the mailer adds the name families see. */
-const readSender = (env: NodeJS.ProcessEnv): string => {
-  const from = required(env, 'MAIL_FROM');
-  if (!/^[^\s<>@]+@[^\s<>@]+$/.test(from)) {
-    throw new Error('MAIL_FROM must be an email address alone, with no name');
+const readGoogle = (env: NodeJS.ProcessEnv, origin: URL): GoogleConfig => {
+  const client = {
+    clientId: required(env, 'GOOGLE_CLIENT_ID'),
+    clientSecret: required(env, 'GOOGLE_CLIENT_SECRET'),
+  };
+  const authorizationEndpoint = env.GOOGLE_AUTHORIZATION_ENDPOINT;
+  if (!authorizationEndpoint) {
+    return client;
   }
-  return from;
-};
-
-const readMail = (env: NodeJS.ProcessEnv, origin: URL): MailConfig => {
-  if (env.SMTP_URL) {
-    return { kind: 'smtp', smtpUrl: env.SMTP_URL, from: readSender(env) };
-  }
-  // Links that open an account never go to a log or a folder in production.
   if (!isLoopback(origin.hostname)) {
-    throw new Error('SMTP_URL is not set');
+    throw new Error('GOOGLE_AUTHORIZATION_ENDPOINT is only for an app on this machine');
   }
-  return { kind: 'local', folder: env.MAIL_FOLDER };
+  return { ...client, authorizationEndpoint };
 };
 
 export const loadConfig = (env: NodeJS.ProcessEnv): ApiConfig => {
@@ -92,6 +91,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv): ApiConfig => {
     appDatabaseUrl: required(env, 'APP_DATABASE_URL'),
     authDatabaseUrl: required(env, 'AUTH_DATABASE_URL'),
     authSecret,
-    mail: readMail(env, origin),
+    google: readGoogle(env, origin),
   };
 };

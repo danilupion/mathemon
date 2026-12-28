@@ -12,14 +12,14 @@ export const generateMetadata = async (): Promise<Metadata> => ({
 });
 
 const FamilyPage = async () => {
-  const email = await getSession();
-  if (email === undefined) {
+  const session = await getSession();
+  if (session === undefined) {
     redirect('/entrar');
   }
   const t = await getTranslations();
   return (
     <Page title={t('family.title')} back={{ href: '/', label: t('family.who') }}>
-      <Family family={await getChildren()} email={email} />
+      <Family family={await getChildren()} email={session.email} />
     </Page>
   );
 };

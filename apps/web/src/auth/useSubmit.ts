@@ -33,5 +33,5 @@ export const useSubmit = <T>(
   return { pending, error, onSubmit };
 };
 
-export const postAuth = async (path: string, body: Record<string, string> = {}) =>
-  callApi('POST', `/auth${path}`, body);
+export const postAuth = async <T>(path: string, body: Record<string, string> = {}) =>
+  callApi<T>('POST', `/auth${path}`, body);

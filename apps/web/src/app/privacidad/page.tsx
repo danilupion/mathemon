@@ -10,7 +10,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getTranslations('privacy'))('title'),
 });
 
-const PARTS = ['account', 'child', 'use', 'time', 'rights'] as const;
+const PARTS = ['account', 'child', 'use', 'google', 'time', 'rights'] as const;
 
 const PrivacyPage = async () => {
   const t = await getTranslations('privacy');

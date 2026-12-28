@@ -4,12 +4,12 @@ import type { ChildView } from '@mathemon/domain/views';
 
 import { yearName } from '@mathemon/domain/skills';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { callApi } from '@/api-client';
-import { Form, NewPasswordField, PasswordField } from '@/auth/forms';
+import { Form } from '@/auth/forms';
 import { postAuth, useSubmit } from '@/auth/useSubmit';
 import { Dialog } from '@/ui/Dialog';
 import { ErrorNotice } from '@/ui/ErrorNotice';
@@ -64,13 +64,7 @@ const leave = (): void => window.location.assign('/');
 
 const Account = ({ email }: { email: string }) => {
   const t = useTranslations('family');
-  const [changed, setChanged] = useState(false);
   const signOut = useSubmit(async () => postAuth('/sign-out'), leave);
-  const password = useSubmit(
-    async (fields) => postAuth('/change-password', fields),
-    () => setChanged(true),
-  );
-  const remove = useSubmit(async (fields) => postAuth('/delete-user', fields), leave);
   return (
     <section className={stack()} aria-labelledby="account">
       <h2 id="account" className={subtitle}>
@@ -84,27 +78,9 @@ const Account = ({ email }: { email: string }) => {
               {t('signOut')}
             </button>
           </form>
-          <Dialog open={t('changePassword')} title={t('changePassword')} cancel={t('cancel')}>
-            {changed ? (
-              <p role="status">{t('passwordChanged')}</p>
-            ) : (
-              <Form submit={t('save')} {...password}>
-                <PasswordField name="currentPassword" />
-                <NewPasswordField name="newPassword" />
-              </Form>
-            )}
-          </Dialog>
-          <Dialog
-            open={t('deleteAccount')}
-            look="quiet"
-            title={t('deleteTitle')}
-            cancel={t('cancel')}
-          >
-            <Form submit={t('deleteConfirm')} look="danger" {...remove}>
-              <p>{t('deleteText')}</p>
-              <PasswordField />
-            </Form>
-          </Dialog>
+          <Link href="/familia/borrar" className={button({ look: 'quiet' })}>
+            {t('deleteAccount')}
+          </Link>
         </div>
         <ErrorNotice error={signOut.error} />
       </div>

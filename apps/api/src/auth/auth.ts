@@ -1,13 +1,15 @@
 import type { AuthPool } from '@mathemon/db/auth-pool';
 
-import { MAX_PASSWORD, MIN_PASSWORD } from '@mathemon/domain/requests';
 import { betterAuth } from 'better-auth';
 
-import type { AccountMail } from '../mail/account-mail.js';
+import type { GoogleConfig } from '../config.js';
 
 import { authSchema } from './schema.js';
 
 export const AUTH_BASE_PATH = '/api/auth';
+
+/** Where the browser goes when signing in didn't work and nothing says where it came from, with `?error=`. */
+export const SIGN_IN_PAGE = '/entrar';
 
 /** Host-only, https-only, and out of reach of the page's scripts. */
 const COOKIE_PREFIX = '__Host-mathemon';
@@ -16,28 +18,24 @@ const COOKIE_PREFIX = '__Host-mathemon';
 export const VISITOR_ADDRESS_HEADER = 'x-mathemon-visitor';
 
 const MINUTE = 60;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+const DAY = 24 * 60 * MINUTE;
 
 /** A family's tablet stays signed in while it's used: two months from the last day it was. */
 const SESSION_SECONDS = 60 * DAY;
+
+/** How long after signing in the account can be deleted: a child has the tablet, not the way in. */
+const RECENT_SECONDS = 10 * MINUTE;
 
 export interface AuthOptions {
   /** createAuthPool's connections, as mathemon_auth. */
   pool: AuthPool;
   secret: string;
   appOrigin: string;
-  mail: AccountMail;
-  /** An email that couldn't be sent, which nobody waits for. */
-  onMailError: (error: unknown) => void;
+  google: GoogleConfig;
 }
 
-const instance = ({ pool, secret, appOrigin, mail, onMailError }: AuthOptions) => {
-  // Nobody waits for an email, so how long an answer takes never says whether an address has an account.
-  const inBackground = (sending: Promise<void>): void => {
-    sending.catch(onMailError);
-  };
-  return betterAuth({
+const instance = ({ pool, secret, appOrigin, google }: AuthOptions) =>
+  betterAuth({
     ...authSchema,
     appName: 'Mathemon',
     database: pool,
@@ -45,47 +43,61 @@ const instance = ({ pool, secret, appOrigin, mail, onMailError }: AuthOptions) =
     baseURL: appOrigin,
     basePath: AUTH_BASE_PATH,
     trustedOrigins: [appOrigin],
+    // The only way in (ADR-0004).
+    socialProviders: {
+      google: {
+        ...google,
+        // Who they are, and nothing else Google has.
+        disableDefaultScope: true,
+        scope: ['openid', 'email'],
+        includeGrantedScopes: false,
+        // An account is made only from the sign-up page, where an adult says they are one.
+        disableImplicitSignUp: true,
+        // A family's tablet may have several accounts: it always asks which.
+        prompt: 'select_account',
+        mapProfileToUser: () => ({ name: '', image: undefined }),
+        // An account that changed its address at Google shows the new one.
+        overrideUserInfoOnSignIn: true,
+      },
+    },
     user: { ...authSchema.user, deleteUser: { enabled: true } },
-    emailAndPassword: {
-      enabled: true,
-      requireEmailVerification: true,
-      minPasswordLength: MIN_PASSWORD,
-      maxPasswordLength: MAX_PASSWORD,
-      resetPasswordTokenExpiresIn: HOUR,
-      revokeSessionsOnPasswordReset: true,
-      onExistingUserSignUp: async ({ user }) => {
-        inBackground(mail.alreadySignedUp(user.email));
-      },
-      sendResetPassword: async ({ user, token }) => {
-        inBackground(mail.resetPassword(user.email, token));
-      },
-      onPasswordReset: async ({ user }) => {
-        inBackground(mail.passwordChanged(user.email));
+    account: {
+      ...authSchema.account,
+      // An account is its number at Google, never its address, which can become someone else's.
+      accountLinking: { enabled: false },
+      updateAccountOnSignIn: false,
+    },
+    databaseHooks: {
+      user: { create: { before: async ({ emailVerified }) => emailVerified } },
+      account: {
+        create: {
+          // Google's tokens have done their part once someone is in: the app asks Google for nothing else.
+          before: async () => ({
+            data: {
+              accessToken: null,
+              refreshToken: null,
+              idToken: null,
+              accessTokenExpiresAt: null,
+              refreshTokenExpiresAt: null,
+            },
+          }),
+        },
       },
     },
-    emailVerification: {
-      sendOnSignUp: true,
-      // Signing in with the right password before verifying sends the link again.
-      sendOnSignIn: true,
-      autoSignInAfterVerification: true,
-      expiresIn: DAY,
-      sendVerificationEmail: async ({ user, token }) => {
-        inBackground(mail.verify(user.email, token));
-      },
+    session: {
+      ...authSchema.session,
+      expiresIn: SESSION_SECONDS,
+      updateAge: DAY,
+      freshAge: RECENT_SECONDS,
     },
-    session: { ...authSchema.session, expiresIn: SESSION_SECONDS, updateAge: DAY },
     rateLimit: {
       ...authSchema.rateLimit,
       window: MINUTE,
       max: 60,
       // Per address: a household, or a school's whole network.
       customRules: {
-        '/sign-in/email': { window: 5 * MINUTE, max: 15 },
-        '/sign-up/email': { window: HOUR, max: 20 },
-        '/request-password-reset': { window: HOUR, max: 10 },
-        '/reset-password': { window: 5 * MINUTE, max: 10 },
-        '/verify-email': { window: 5 * MINUTE, max: 20 },
-        '/change-password': { window: 5 * MINUTE, max: 10 },
+        '/sign-in/social': { window: 5 * MINUTE, max: 30 },
+        '/callback/google': { window: 5 * MINUTE, max: 30 },
         '/delete-user': { window: 5 * MINUTE, max: 10 },
       },
     },
@@ -94,18 +106,20 @@ const instance = ({ pool, secret, appOrigin, mail, onMailError }: AuthOptions) =
       cookiePrefix: COOKIE_PREFIX,
       // It would put `__Secure-` before `__Host-`; the attributes below make the cookies secure instead.
       useSecureCookies: false,
+      // `lax`, so they come along when Google sends the browser back.
       defaultCookieAttributes: { secure: true, httpOnly: true, sameSite: 'lax', path: '/' },
       ipAddress: { ipAddressHeaders: [VISITOR_ADDRESS_HEADER] },
     },
+    onAPIError: { errorURL: `${appOrigin}${SIGN_IN_PAGE}` },
     telemetry: { enabled: false },
-    // Its warnings are people mistyping a password, and can name an address.
     logger: { level: 'error' },
   });
-};
 
 export interface Account {
   id: string;
   email: string;
+  /** Signed in moments ago, as deleting the account asks. */
+  recent: boolean;
 }
 
 /** What the API uses of Better Auth. */
@@ -132,7 +146,13 @@ export const createAuth = (options: AuthOptions): Auth => {
         returnHeaders: true,
       });
       return {
-        account: found ? { id: found.user.id, email: found.user.email } : undefined,
+        account: found
+          ? {
+              id: found.user.id,
+              email: found.user.email,
+              recent: Date.now() - found.session.createdAt.getTime() < RECENT_SECONDS * 1000,
+            }
+          : undefined,
         cookies: answered.getSetCookie(),
       };
     },

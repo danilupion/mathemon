@@ -2,7 +2,7 @@ import { createAuthPool } from '@mathemon/db/auth-pool';
 import { afterAll, expect, it } from 'vitest';
 
 import { forgetExpired } from '../src/auth/forget.js';
-import { createHarness, env, PASSWORD } from './fixtures.js';
+import { createHarness, env } from './fixtures.js';
 
 const harness = createHarness();
 const pool = createAuthPool({ connectionString: env('TEST_AUTH_DATABASE_URL') });
@@ -32,20 +32,25 @@ it('deletes sessions that are over, and leaves the ones in use', async () => {
   expect((await open.send('GET', '/api/session')).statusCode).toBe(200);
 });
 
-it('deletes accounts nobody verified in a month, and no other', async () => {
-  const verified = await harness.family();
-  const [old, recent] = [harness.newEmail(), harness.newEmail()];
-  for (const email of [old, recent]) {
-    await harness.browser().send('POST', '/api/auth/sign-up/email', { email, password: PASSWORD });
-  }
+it('deletes the sign-ins nobody finished', async () => {
+  const [old, recent] = [harness.browser(), harness.browser()];
+  const [left, open] = [
+    await harness.toGoogle(old, 'signIn'),
+    await harness.toGoogle(recent, 'signIn'),
+  ];
+  const states = [left, open].map((url) => `%${url.searchParams.get('state')}%`);
+  const kept = async () =>
+    harness.query(
+      'SELECT 1 FROM auth.verifications WHERE identifier LIKE ANY ($1) OR value LIKE ANY ($1)',
+      [states],
+    );
+  expect(await kept()).toHaveLength(2);
   await harness.query(
-    `UPDATE auth.users SET created_at = now() - interval '31 days' WHERE email = ANY ($1)`,
-    [[verified.email, old]],
+    `UPDATE auth.verifications SET expires_at = now() - interval '1 minute' WHERE value LIKE $1`,
+    [states[0]],
   );
   await forgetExpired(pool);
-  expect(await accountsOf(old)).toHaveLength(0);
-  expect(await accountsOf(recent)).toHaveLength(1);
-  expect(await accountsOf(verified.email)).toHaveLength(1);
+  expect(await kept()).toHaveLength(1);
 });
 
 it('deletes the counts of attempts a day later', async () => {

@@ -26,8 +26,8 @@ securityContext:
   capabilities:
     drop: [ALL]
 
-# The app's origin, e.g. https://mathemon.example.org: the only origin writes may come from, and where the links in
-# emails lead.
+# The app's origin, e.g. https://mathemon.example.org: the only origin writes may come from, and where Google
+# sends people back: the OAuth client's redirect address is this and /api/auth/callback/google.
 appOrigin: ''
 # mathemon_app's connection string: every signed-in request, through withActor. Never the owner's (the Job's).
 appDatabaseUrlSecret:
@@ -37,20 +37,17 @@ appDatabaseUrlSecret:
 authDatabaseUrlSecret:
   name: ''
   key: DATABASE_URL
-# BETTER_AUTH_SECRET (32 characters or more): signs the session cookies and the links that verify an email. Changing it
-# signs everyone out.
+# BETTER_AUTH_SECRET (32 characters or more): signs the session cookies. Changing it signs everyone out.
 authSecret:
   name: ''
   key: BETTER_AUTH_SECRET
-# Email: verifying an address, resetting a password. Nobody can sign up without it, so the chart requires it.
-mail:
-  # The SMTP URL, credentials included: smtps://user:password@host:465, or smtp://...:587 for STARTTLS. If the host in
-  # it isn't the name on the server's certificate, add ?tls.servername=<that name>.
-  smtpUrlSecret:
+# The OAuth client people sign in with, of type "Web application", from the Google Cloud console. Nobody can sign in
+# without it, so the chart requires it.
+google:
+  clientId: ''
+  clientSecret:
     name: ''
-    key: SMTP_URL
-  # The sending address alone, e.g. mathemon@example.org: the API adds the name families see.
-  from: ''
+    key: GOOGLE_CLIENT_SECRET
 
 # The API's paths on the app's host: /api. The web chart's route takes the rest; the gateway prefers the longer path.
 route:
@@ -63,9 +60,9 @@ route:
   paths:
     - /api
 
-# Off by default; turn it on with the environment's gateways, database and mail server. On: only the gateways' pods
-# (/api from browsers) and the web app's (its server's reads) reach the API, and the API reaches only DNS, the database
-# and the mail server.
+# Off by default; turn it on with the environment's gateways and database. On: only the gateways' pods (/api from
+# browsers) and the web app's (its server's reads) reach the API, and the API reaches only DNS, the database and, for
+# Google, port 443 of public addresses: Google's have no fixed list to name here.
 networkPolicy:
   enabled: false
   # Each gateway whose pods bring requests: their namespace and their pods' labels, e.g.
@@ -76,8 +73,3 @@ networkPolicy:
   database:
     namespace: ''
     port: 5432
-  # The mail server: where it is, as NetworkPolicy peers (a namespaceSelector inside the cluster, an ipBlock outside),
-  # and the port in the SMTP URL.
-  mail:
-    to: []
-    port: 465

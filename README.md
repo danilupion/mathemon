@@ -16,7 +16,7 @@ pnpm install
 cp .env.example .env
 pnpm db:up && pnpm db:migrate   # Postgres on 127.0.0.1:5439
 pnpm build && pnpm test && pnpm test:db
-pnpm dev                        # http://localhost:3000; emails are written to the API's log
+pnpm dev                        # http://localhost:3000; a stand-in for Google signs you in as anyone
 ```
 
 The first build downloads the Pokémon's images, which aren't in this repository. The end-to-end tests need their browser
@@ -49,8 +49,8 @@ versions, builds the images that changed (migrations, API, web app) and writes t
 `helm-charts/mathemon/values.yaml`.
 
 A deployment gives the chart its host, gateway, registry and secrets; `helm-charts/mathemon/ci/example-values.yaml` has
-one of everything. It needs Postgres with the three roles in `db/local/init.sh`, a mail server, and the name and email of
-whoever runs it, which the privacy page shows.
+one of everything. It needs Postgres with the three roles in `db/local/init.sh`, an OAuth client of Google's
+([ADR-0004](docs/adr/0004-sign-in.md)), and the name and email of whoever runs it, which the privacy page shows.
 
 ## License
 

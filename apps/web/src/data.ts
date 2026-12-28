@@ -1,4 +1,10 @@
-import type { ChildView, HistoryPage, PokedexEntry, RoundView } from '@mathemon/domain/views';
+import type {
+  ChildView,
+  HistoryPage,
+  PokedexEntry,
+  RoundView,
+  SessionView,
+} from '@mathemon/domain/views';
 
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
@@ -41,13 +47,13 @@ const read = async <T>(path: string): Promise<T> => {
   return body as T;
 };
 
-/** The signed-in account's email, or undefined when nobody is. */
-export const getSession = cache(async (): Promise<string | undefined> => {
+/** The signed-in account, or undefined when nobody is. */
+export const getSession = cache(async (): Promise<SessionView | undefined> => {
   const { status, body } = await get('/api/session');
   if (status !== 200 && status !== 401) {
     throw new Error(`The API answered ${status} for the session`);
   }
-  return status === 200 ? (body as { email: string }).email : undefined;
+  return status === 200 ? (body as SessionView) : undefined;
 });
 
 export const getChildren = cache(

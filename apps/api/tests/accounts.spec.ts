@@ -1,120 +1,214 @@
+import { randomInt } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { addChild, createHarness, PASSWORD } from './fixtures.js';
+import { addChild, APP_ORIGIN, createHarness } from './fixtures.js';
 
 const harness = createHarness();
 afterAll(async () => harness.close());
 
-const signIn = { path: '/api/auth/sign-in/email' };
+const usersWith = async (email: string) =>
+  harness.query<{ id: string; name: string; image: string | null; email_verified: boolean }>(
+    'SELECT id, name, image, email_verified FROM auth.users WHERE email = $1',
+    [email],
+  );
 
 describe('signing up', () => {
-  it('needs the email verified, which signs in', async () => {
+  it('goes to Google, asking it only who they are, and comes back signed in', async () => {
     const browser = harness.browser();
     const email = harness.newEmail();
-    const signedUp = await browser.send('POST', '/api/auth/sign-up/email', {
-      email,
-      password: PASSWORD,
+    const google = await harness.toGoogle(browser, 'signUp');
+    expect(google.origin + google.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
+    expect(Object.fromEntries(google.searchParams)).toEqual({
+      response_type: 'code',
+      client_id: 'a-client',
+      redirect_uri: `${APP_ORIGIN}/api/auth/callback/google`,
+      scope: 'openid email',
+      prompt: 'select_account',
+      state: expect.any(String),
+      code_challenge: expect.any(String),
+      code_challenge_method: 'S256',
     });
-    expect([signedUp.statusCode, signedUp.json()]).toEqual([200, { ok: true }]);
-    expect(browser.cookies.size).toBe(0);
     expect((await browser.send('GET', '/api/session')).statusCode).toBe(401);
-    expect(harness.mailTo(email)).toHaveLength(1);
 
-    // Not yet; and the link is sent again.
-    const early = await browser.send('POST', signIn.path, { email, password: PASSWORD });
-    expect([early.statusCode, early.json()]).toEqual([403, { error: 'EMAIL_NOT_VERIFIED' }]);
-    expect(harness.mailTo(email)).toHaveLength(2);
+    expect(await harness.back(browser, harness.google.approve(google, { email }))).toBe('/');
+    expect((await browser.send('GET', '/api/session')).json()).toEqual({ email, recent: true });
+  });
 
-    const verified = await browser.send('POST', '/api/auth/verify-email', {
-      token: harness.tokenFor(email),
+  it('keeps the address, and nothing else Google says', async () => {
+    const { email } = await harness.family();
+    const [user] = await usersWith(email);
+    expect(user).toMatchObject({ name: '', image: null, email_verified: true });
+    const accounts = await harness.query('SELECT * FROM auth.accounts WHERE user_id = $1', [
+      user?.id,
+    ]);
+    expect(accounts).toHaveLength(1);
+    expect(accounts[0]).toMatchObject({
+      provider_id: 'google',
+      access_token: null,
+      refresh_token: null,
+      id_token: null,
+      password: null,
     });
-    expect([verified.statusCode, verified.json()]).toEqual([200, { ok: true }]);
-    expect((await browser.send('GET', '/api/session')).json()).toEqual({ email });
-    const [cookie] = [verified.headers['set-cookie']].flat();
-    expect(cookie).toMatch(/^__Host-mathemon\.session_token=/);
+  });
+
+  it('gives the browser a cookie its pages cannot read', async () => {
+    const browser = harness.browser();
+    const google = await harness.toGoogle(browser, 'signUp');
+    const address = new URL(harness.google.approve(google, { email: harness.newEmail() }));
+    const response = await browser.send('GET', `${address.pathname}${address.search}`);
+    const cookie = [response.headers['set-cookie']]
+      .flat()
+      .find((line) => line?.startsWith('__Host-mathemon.session_token='));
     for (const attribute of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/']) {
       expect(cookie).toContain(attribute);
     }
   });
 
-  it('answers the same for an address that has an account, and tells only its owner', async () => {
-    const { email } = await harness.family();
-    const stranger = harness.browser();
-    const again = await stranger.send('POST', '/api/auth/sign-up/email', {
-      email,
-      password: 'otra frase distinta',
-    });
-    expect([again.statusCode, again.json()]).toEqual([200, { ok: true }]);
-    expect(harness.mailTo(email).at(-1)?.subject).toBe('Ya tienes una cuenta en Mathemon');
-    expect(
-      (await stranger.send('POST', signIn.path, { email, password: 'otra frase distinta' }))
-        .statusCode,
-    ).toBe(401);
-  });
-
-  it('refuses a short password, a link that is not ours, and anything not on the list', async () => {
-    const browser = harness.browser();
-    const send = async (path: string, body: unknown) => {
-      const response = await browser.send('POST', `/api/auth${path}`, body);
-      return [response.statusCode, response.json<{ error: string }>().error];
-    };
+  it('is refused with an address Google has not verified', async () => {
     const email = harness.newEmail();
-    expect(await send('/sign-up/email', { email, password: 'corta' })).toEqual([
-      400,
-      'PASSWORD_TOO_SHORT',
-    ]);
-    expect(await send('/sign-up/email', { email })).toEqual([400, 'invalid']);
-    expect(await send('/verify-email', { token: 'made-up' })).toEqual([401, 'INVALID_TOKEN']);
-    expect(await send('/update-user', { name: 'x' })).toEqual([404, 'notFound']);
-    expect(await send('/constructor', {})).toEqual([404, 'notFound']);
+    const browser = harness.browser();
+    expect(await harness.goThrough(browser, { email, verified: false })).toContain(
+      '/registro?error=',
+    );
+    expect(await usersWith(email)).toEqual([]);
+    expect((await browser.send('GET', '/api/session')).statusCode).toBe(401);
   });
 });
 
-describe('a forgotten password', () => {
-  it('is changed with a link that works once, and signs every device out', async () => {
-    const tablet = await harness.family();
+describe('signing in', () => {
+  it('finds the account, on any device', async () => {
+    const { email } = await harness.family();
     const phone = harness.browser();
-    const { email } = tablet;
-    const unknown = await phone.send('POST', '/api/auth/request-password-reset', {
-      email: 'nadie@example.test',
-    });
-    const known = await phone.send('POST', '/api/auth/request-password-reset', { email });
-    expect([unknown.statusCode, unknown.body]).toEqual([known.statusCode, known.body]);
-    expect(harness.mailTo('nadie@example.test')).toEqual([]);
+    expect(await harness.goThrough(phone, { email }, 'signIn')).toBe('/');
+    expect((await phone.send('GET', '/api/session')).json()).toMatchObject({ email });
+    expect(await usersWith(email)).toHaveLength(1);
+  });
 
-    const body = { token: harness.tokenFor(email), newPassword: 'una frase nueva' };
-    expect((await phone.send('POST', '/api/auth/reset-password', body)).statusCode).toBe(200);
-    expect(harness.mailTo(email).at(-1)?.subject).toBe('Has cambiado tu contraseña de Mathemon');
-    expect((await phone.send('POST', '/api/auth/reset-password', body)).statusCode).toBe(400);
-    expect((await tablet.send('GET', '/api/session')).statusCode).toBe(401);
-    expect((await phone.send('POST', signIn.path, { email, password: PASSWORD })).statusCode).toBe(
-      401,
+  it('never makes an account: that is for the sign-up page', async () => {
+    const email = harness.newEmail();
+    const browser = harness.browser();
+    expect(await harness.goThrough(browser, { email }, 'signIn')).toBe(
+      '/entrar?error=signup_disabled',
     );
-    expect(
-      (await phone.send('POST', signIn.path, { email, password: 'una frase nueva' })).statusCode,
-    ).toBe(200);
+    expect(await usersWith(email)).toEqual([]);
+  });
+
+  it('goes by the number of the Google account, not by its address', async () => {
+    const subject = String(randomInt(2 ** 40));
+    const [before, after] = [harness.newEmail(), harness.newEmail()];
+    const browser = harness.browser();
+    await harness.goThrough(browser, { email: before, subject });
+    const [user] = await usersWith(before);
+
+    // Someone else has the address now: they don't get in.
+    const stranger = harness.browser();
+    expect(await harness.goThrough(stranger, { email: before, subject: '1' }, 'signIn')).toBe(
+      '/entrar?error=account_not_linked',
+    );
+    expect((await stranger.send('GET', '/api/session')).statusCode).toBe(401);
+
+    // And whoever changed theirs is still who they were.
+    expect(await harness.goThrough(browser, { email: after, subject }, 'signIn')).toBe('/');
+    expect(await usersWith(after)).toMatchObject([{ id: user?.id }]);
+    expect((await browser.send('GET', '/api/session')).json()).toMatchObject({ email: after });
+  });
+
+  it('goes back to the page it left when the person says no', async () => {
+    const browser = harness.browser();
+    const google = await harness.toGoogle(browser, 'signIn');
+    expect(await harness.back(browser, harness.google.refuse(google))).toBe(
+      '/entrar?error=access_denied',
+    );
+  });
+
+  it('only finishes in the browser that began it, and once', async () => {
+    const { email } = await harness.family();
+    const [browser, other] = [harness.browser(), harness.browser()];
+    const address = harness.google.approve(await harness.toGoogle(browser, 'signIn'), { email });
+    expect(await harness.back(other, address)).toContain('/entrar?error=');
+    expect((await other.send('GET', '/api/session')).statusCode).toBe(401);
+
+    const again = harness.google.approve(await harness.toGoogle(browser, 'signIn'), { email });
+    expect(await harness.back(browser, again)).toBe('/');
+    expect(await harness.back(browser, again)).toContain('/entrar?error=');
+  });
+
+  it('goes nowhere when the address back is made up', async () => {
+    const browser = harness.browser();
+    for (const query of [
+      '',
+      '?code=x',
+      '?code=x&state=y',
+      '?error=<b>&state=y',
+      '?code=a&code=b',
+    ]) {
+      const location = await harness.back(
+        browser,
+        `${APP_ORIGIN}/api/auth/callback/google${query}`,
+      );
+      expect(new URL(location ?? '', APP_ORIGIN).href).toMatch(
+        /^https:\/\/mathemon\.example\.test\/entrar\?error=\w+$/,
+      );
+    }
+  });
+
+  it("answers nothing of Better Auth's that the app does not use", async () => {
+    const browser = await harness.family();
+    for (const path of [
+      '/sign-in/social',
+      '/sign-in/email',
+      '/sign-up/email',
+      '/link-social',
+      '/update-user',
+      '/get-access-token',
+      '/constructor',
+    ]) {
+      const response = await browser.send('POST', `/api/auth${path}`, {});
+      expect([path, response.statusCode]).toEqual([path, 404]);
+    }
+    const madeUp = await browser.send('POST', '/api/auth/google', { reason: 'other' });
+    expect([madeUp.statusCode, madeUp.json()]).toEqual([400, { error: 'invalid' }]);
+    const more = { reason: 'signIn', callbackURL: 'https://elsewhere.example.test' };
+    expect((await browser.send('POST', '/api/auth/google', more)).statusCode).toBe(400);
+  });
+
+  it('runs out of attempts from one address', async () => {
+    const browser = harness.browser();
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 31; attempt += 1) {
+      const { statusCode } = await browser.send('POST', '/api/auth/google', { reason: 'signIn' });
+      statuses.push(statusCode);
+    }
+    expect(statuses.slice(0, 30).every((status) => status === 200)).toBe(true);
+    expect(statuses.at(-1)).toBe(429);
   });
 });
 
 describe('an account', () => {
-  it('is deleted with its password, and its family with it', async () => {
+  it('is deleted only just after signing in, and its family with it', async () => {
     const browser = await harness.family();
+    const { email } = browser;
     const child = await addChild(browser);
-    expect((await browser.send('POST', '/api/auth/delete-user', {})).statusCode).toBe(400);
-    expect(
-      (await browser.send('POST', '/api/auth/delete-user', { password: 'no es esta' })).statusCode,
-    ).toBe(400);
-    expect(await harness.query('SELECT 1 FROM app.children WHERE id = $1', [child])).toHaveLength(
-      1,
+    const children = async () => harness.query('SELECT 1 FROM app.children WHERE id = $1', [child]);
+    await harness.query(
+      `UPDATE auth.sessions s SET created_at = now() - interval '11 minutes'
+         FROM auth.users u WHERE u.id = s.user_id AND u.email = $1`,
+      [email],
     );
+    expect((await browser.send('GET', '/api/session')).json()).toEqual({ email, recent: false });
+    const early = await browser.send('POST', '/api/auth/delete-user', {});
+    expect([early.statusCode, early.json()]).toEqual([400, { error: 'SESSION_EXPIRED' }]);
+    expect(await children()).toHaveLength(1);
 
-    expect(
-      (await browser.send('POST', '/api/auth/delete-user', { password: PASSWORD })).statusCode,
-    ).toBe(200);
-    expect(await harness.query('SELECT 1 FROM app.children WHERE id = $1', [child])).toEqual([]);
-    expect(
-      await harness.query('SELECT 1 FROM auth.users WHERE email = $1', [browser.email]),
-    ).toEqual([]);
+    // Google is told which account it's about.
+    const google = await harness.toGoogle(browser, 'deleteAccount');
+    expect(google.searchParams.get('login_hint')).toBe(email);
+    expect(await harness.back(browser, harness.google.approve(google, { email }))).toBe(
+      '/familia/borrar',
+    );
+    expect((await browser.send('POST', '/api/auth/delete-user', {})).statusCode).toBe(200);
+    expect(await children()).toEqual([]);
+    expect(await usersWith(email)).toEqual([]);
     expect((await browser.send('GET', '/api/session')).statusCode).toBe(401);
   });
 
@@ -133,23 +227,13 @@ describe('an account', () => {
     const browser = await harness.family();
     const headers = { origin: 'https://elsewhere.example.test' };
     for (const [method, url] of [
+      ['POST', '/api/auth/google'],
       ['POST', '/api/auth/sign-out'],
+      ['POST', '/api/auth/delete-user'],
       ['POST', '/api/children'],
     ] as const) {
       const response = await browser.send(method, url, {}, headers);
       expect([response.statusCode, response.json()]).toEqual([403, { error: 'forbidden' }]);
     }
-  });
-
-  it('is not guessed at: attempts from one address run out', async () => {
-    const { email } = await harness.family();
-    const stranger = harness.browser();
-    const statuses: number[] = [];
-    for (let attempt = 0; attempt < 16; attempt += 1) {
-      const { statusCode } = await stranger.send('POST', signIn.path, { email, password: 'no' });
-      statuses.push(statusCode);
-    }
-    expect(statuses.slice(0, 15).every((status) => status === 401)).toBe(true);
-    expect(statuses.at(-1)).toBe(429);
   });
 });

@@ -26,6 +26,8 @@ export const newAttemptSchema = z.strictObject({
   durationMs: z.int().min(0).max(DAY_MS),
 });
 
-/** Long enough not to be guessed; nothing else is asked of a password. */
-export const MIN_PASSWORD = 10;
-export const MAX_PASSWORD = 128;
+/** Why someone goes to Google: only `signUp` makes an account, and `deleteAccount` asks who they are once more. */
+export const signInSchema = z.strictObject({
+  reason: z.enum(['signUp', 'signIn', 'deleteAccount']),
+});
+export type SignInReason = z.infer<typeof signInSchema>['reason'];

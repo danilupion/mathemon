@@ -17,8 +17,8 @@ maintained. The owner's newer projects share a stack and its tooling.
   battles.
 - **Web:** Next.js with Panda CSS, on the same origin as the API (`/api`). It has no database access. Its few controls
   are the browser's own (`<dialog>`, `<details>`, inputs), styled in `apps/web/src/ui`: no component library.
-- **Texts:** `packages/i18n`, shared by the web app and the API's emails. Spanish only for now.
-- **Auth:** Better Auth, inside the API.
+- **Texts:** `packages/i18n`. Spanish only for now.
+- **Auth:** Better Auth, inside the API, with Google (ADR-0004).
 - **All logic that can be pure is, in `packages/domain`:** exercises, grading, levels and, later, battle rules. The API
   stores and authorizes; the web app draws.
 

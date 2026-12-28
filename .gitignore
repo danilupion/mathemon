@@ -39,7 +39,6 @@ tmp
 apps/web/public/pokemon/
 
 # End-to-end tests
-e2e/.mail/
 e2e/test-results/
 e2e/playwright-report/
 

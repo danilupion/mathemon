@@ -24,17 +24,16 @@ const url = (name: string, database = DATABASE): string => {
 export const urls = () => ({
   /** The superuser, on a database that already exists, to create this one. */
   superuser: url('TEST_SUPERUSER_DATABASE_URL', 'mathemon_test'),
+  /** And on this one, for what a test can't do through the app. */
+  superuserHere: url('TEST_SUPERUSER_DATABASE_URL'),
   owner: url('TEST_DATABASE_URL'),
   app: url('TEST_APP_DATABASE_URL'),
   auth: url('TEST_AUTH_DATABASE_URL'),
 });
 
-export const PORTS = { gateway: 3395, web: 3396, api: 4395 } as const;
+export const PORTS = { gateway: 3395, web: 3396, api: 4395, google: 4397 } as const;
 
 /** The one origin the browser sees. */
 export const ORIGIN = `http://localhost:${PORTS.gateway}`;
-
-/** Where the API leaves the emails it would send. */
-export const MAIL_FOLDER = fileURLToPath(new URL('.mail', import.meta.url));
 
 export const SECRET = 'an-e2e-secret-of-at-least-thirty-two-characters';

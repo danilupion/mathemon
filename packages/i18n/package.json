@@ -2,7 +2,7 @@
   "name": "@mathemon/i18n",
   "version": "0.0.0",
   "private": true,
-  "description": "The app's and its emails' texts",
+  "description": "The app's texts",
   "type": "module",
   "exports": {
     "./*": {
@@ -17,9 +17,6 @@
     "lint": "oxlint --type-aware --max-warnings 0 .",
     "lint:fix": "oxlint --type-aware --fix --max-warnings 0 .",
     "prepare": "[ \"$PACKAGED\" = true ] && echo 'Skipping prepare for packaged production dependencies install' || tsc -p tsconfig.build.json"
-  },
-  "dependencies": {
-    "use-intl": "4.16.2"
   },
   "devDependencies": {
     "@slango.configs/lint-staged": "2.0.11",

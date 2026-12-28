@@ -19,7 +19,7 @@
 
 ## M2 Live
 
-- Sign-up with a verified email, sign-in, password reset; adding, changing and deleting children; deleting the account.
+- Signing up and in with Google; adding, changing and deleting children; deleting the account.
 - Practice rounds of ten questions with two tries each, corrected as they go; all ten right catches the Pokémon.
 - The history, and the Pokédex (first generation).
 - The API, the web app, end-to-end tests, the chart and the release pipeline.
