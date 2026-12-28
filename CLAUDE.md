@@ -1,0 +1,39 @@
+# CLAUDE.md
+
+School exercises for children of any subject and year, with every answer kept, and Pokémon to catch along the way.
+
+- Scope: `docs/BRIEF.md` · Milestones and state: `docs/PLAN.md` · Decisions: `docs/adr/` (0001 stack, 0002 database and
+  isolation, 0003 exercises)
+
+## Non-negotiables
+
+- **This repository is public: nothing about the operator's infrastructure goes in it**, in files, comments or commit
+  messages: no cluster, host or registry names, addresses, or where the deployment's configuration lives.
+- **No child's data, ever:** fixtures use obviously made-up nicknames ("Peque"). The app asks a child's nickname and
+  school year and nothing else.
+- **The server owns the questions.** The browser gets `forChild(question)`, never a solution, a seed or a verdict it
+  could work out, and sends back only what the child typed.
+- **Families are isolated by Postgres (ADR-0002).** Every new table gets `family_id`, composite foreign keys, RLS through
+  `private.my_family`, explicit grants, and an entry in `packages/db/tests/isolation.spec.ts`.
+- **History is never rewritten.** Questions are kept whole. Skill, exercise and mistake ids are never renamed or reused,
+  and an exercise whose output changes for the same seed gets a new `version` (a test pins them).
+- **Numbers are exact:** `Rational`, never a float, from the exercise to the answer.
+- **Pokémon images are never committed**; they're fetched when the app is built.
+- **Git:** no commit, push or branch operations without explicit permission.
+
+## Layout
+
+- `packages/domain`: pure logic. `exercises/` (what can be asked), `catalogue/` (subjects, topics, skills, levels),
+  `grading.ts` (kinds of answer), `content.ts` (what a question shows), `numbers.ts`, `round.ts`
+- `packages/db`: Kysely, generated types, `withActor`; database tests in `packages/db/tests`
+- `db/migrations/*.sql` (dbmate, forward-only) and `db/schema.sql` (generated dump; review it in every change)
+- From milestone 2: `apps/api` (Fastify, the only code touching Postgres), `apps/web` (Next.js), `packages/ui`,
+  `packages/i18n`, `e2e`, `helm-charts/mathemon`
+
+## Conventions
+
+- TypeScript 7 strict via `@slango.configs/*`, ESM, no `any`. Tests next to the code as `*.spec.ts`.
+- Dependencies: latest stable only, exact versions; pnpm's 3-day minimum release age applies.
+- Migrations: SQL only, forward-only once shared, one concern each; then `pnpm db:migrate && pnpm db:types`.
+- What children read is in Spanish as schools in Spain teach it: decimal comma, `×` and `:`, "me llevo 1".
+- Markdown lines under 120 characters.

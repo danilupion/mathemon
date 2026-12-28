@@ -1,0 +1,7 @@
+name: Setup pnpm
+description: Install pnpm (the version pinned in package.json packageManager)
+runs:
+  using: composite
+  steps:
+    # Run after setup-node: without Node >= 22.13 on PATH, pnpm/action-setup bootstraps a broken binary.
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

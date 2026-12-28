@@ -1,0 +1,55 @@
+{
+  "name": "mathemon",
+  "private": true,
+  "description": "School exercises for children, with every answer kept, and Pokémon to catch along the way",
+  "license": "MIT",
+  "repository": "https://github.com/danilupion/mathemon",
+  "type": "module",
+  "scripts": {
+    "dev": "turbo dev build:watch",
+    "build": "turbo build",
+    "build:check": "turbo build:check",
+    "lint": "turbo lint && oxlint --disable-nested-config --max-warnings 0 . && pnpm lint:md",
+    "lint:fix": "turbo lint:fix && oxlint --disable-nested-config --fix --max-warnings 0 .",
+    "lint:md": "markdownlint-cli2",
+    "test": "turbo test",
+    "test:db": "turbo test:db",
+    "format": "prettier --ignore-unknown --write .",
+    "format:check": "prettier --ignore-unknown --check .",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "db:new": "dbmate --migrations-dir db/migrations new",
+    "db:migrate": "dbmate --migrations-dir db/migrations --no-dump-schema up && pnpm db:dump",
+    "db:status": "dbmate --migrations-dir db/migrations status",
+    "db:dump": "docker exec ${MATHEMON_PG_CONTAINER:-mathemon-postgres} sh -c 'PGPASSWORD=\"$POSTGRES_PASSWORD\" pg_dump --schema-only --restrict-key=schema -U postgres -d mathemon' > db/schema.sql",
+    "db:types": "kysely-codegen --dialect postgres --include-pattern 'app.*' --out-file packages/db/src/generated/db.ts && prettier --ignore-path= --write packages/db/src/generated/db.ts",
+    "prepare": "[ \"$PACKAGED\" = true ] && echo 'Skipping prepare for packaged production dependencies install' || husky"
+  },
+  "devDependencies": {
+    "@slango.configs/lint-staged": "2.0.11",
+    "@slango.configs/oxlint": "0.1.16",
+    "@slango.configs/prettier": "1.0.38",
+    "dbmate": "2.39.0",
+    "husky": "9.1.7",
+    "kysely-codegen": "0.20.0",
+    "lint-staged": "17.7.1",
+    "markdownlint-cli2": "0.25.0",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "pg": "8.23.1",
+    "prettier": "3.10.3",
+    "turbo": "2.11.17"
+  },
+  "engines": {
+    "node": "^26.15.1",
+    "pnpm": "^12.30.1"
+  },
+  "packageManager": "pnpm@12.30.1",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.30.1",
+      "onFail": "download"
+    }
+  }
+}

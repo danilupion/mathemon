@@ -1,0 +1,54 @@
+import type { ConfiguredExercise } from './exercise.js';
+
+/**
+ * School years, counted from the first year of primary: 1 to 6 are primary, 7 to 10 are secondary (ESO). A year only
+ * says where a child starts: every level stays open to everyone.
+ */
+export const FIRST_YEAR = 1;
+export const LAST_YEAR = 10;
+
+export const yearName = (year: number): string =>
+  year <= 6 ? `${year}.º de Primaria` : `${year - 6}.º de ESO`;
+
+/** One step of a skill. Levels go from easier to harder, and years never go down along them. */
+export interface Level {
+  readonly name: string;
+  /** The school year it belongs to. */
+  readonly year: number;
+  /** What it asks, each as likely as the others. */
+  readonly exercises: readonly ConfiguredExercise[];
+}
+
+export interface Skill {
+  /** Kept in every child's history: never changed or reused. */
+  readonly id: string;
+  readonly name: string;
+  /** Skills to have started first. */
+  readonly requires: readonly string[];
+  readonly levels: readonly Level[];
+}
+
+export interface Topic {
+  readonly id: string;
+  readonly name: string;
+  readonly skills: readonly Skill[];
+}
+
+export interface Subject {
+  readonly id: string;
+  readonly name: string;
+  readonly topics: readonly Topic[];
+}
+
+/**
+ * Where a child in `year` starts a skill, counted from 1: the first level of that year or, if the skill has none, the
+ * last one of an earlier year. Undefined when the whole skill belongs to later years.
+ */
+export const startingLevel = (skill: Skill, year: number): number | undefined => {
+  const own = skill.levels.findIndex((level) => level.year === year);
+  if (own !== -1) {
+    return own + 1;
+  }
+  const earlier = skill.levels.filter((level) => level.year < year).length;
+  return earlier > 0 ? earlier : undefined;
+};

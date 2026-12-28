@@ -1,0 +1,27 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "ui": "tui",
+  "agentGuidance": false,
+  "tasks": {
+    "dev": { "dependsOn": ["^build"], "persistent": true },
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**"]
+    },
+    "build:watch": { "dependsOn": ["^build"], "persistent": true },
+    "build:check": { "dependsOn": ["^build"] },
+    "lint": { "dependsOn": ["^build"] },
+    "lint:fix": { "dependsOn": ["^build"] },
+    "test": { "dependsOn": ["^build"] },
+    "test:db": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "passThroughEnv": [
+        "TEST_DATABASE_URL",
+        "TEST_SUPERUSER_DATABASE_URL",
+        "TEST_APP_DATABASE_URL"
+      ]
+    }
+  }
+}

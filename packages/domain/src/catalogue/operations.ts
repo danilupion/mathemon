@@ -1,0 +1,179 @@
+import type { Topic } from '../skills.js';
+
+import { addition } from '../exercises/arithmetic/addition.js';
+import { division } from '../exercises/arithmetic/division.js';
+import { multiplication, timesTable } from '../exercises/arithmetic/multiplication.js';
+import { subtraction } from '../exercises/arithmetic/subtraction.js';
+
+/** The four operations with whole numbers, and the times tables: what the first Mathemon had. */
+export const operations: Topic = {
+  id: 'operations',
+  name: 'Operaciones',
+  skills: [
+    {
+      id: 'addition',
+      name: 'Sumas',
+      requires: [],
+      levels: [
+        {
+          name: 'De una cifra, hasta 9',
+          year: 1,
+          exercises: [addition({ digits: 1, carrying: false })],
+        },
+        {
+          name: 'De una cifra, a partir de 10',
+          year: 1,
+          exercises: [addition({ digits: 1, carrying: true })],
+        },
+        {
+          name: 'De dos cifras, sin llevar',
+          year: 1,
+          exercises: [addition({ digits: 2, carrying: false })],
+        },
+        {
+          name: 'De dos cifras, llevando',
+          year: 2,
+          exercises: [addition({ digits: 2, carrying: true })],
+        },
+        {
+          name: 'De tres cifras, sin llevar',
+          year: 2,
+          exercises: [addition({ digits: 3, carrying: false })],
+        },
+        {
+          name: 'De tres cifras, llevando',
+          year: 3,
+          exercises: [addition({ digits: 3, carrying: true })],
+        },
+        {
+          name: 'De cinco cifras, llevando',
+          year: 4,
+          exercises: [addition({ digits: 5, carrying: true })],
+        },
+      ],
+    },
+    {
+      id: 'subtraction',
+      name: 'Restas',
+      requires: ['addition'],
+      levels: [
+        {
+          name: 'De una cifra',
+          year: 1,
+          exercises: [subtraction({ digits: 1, borrowing: false })],
+        },
+        {
+          name: 'De dos cifras, sin llevar',
+          year: 1,
+          exercises: [subtraction({ digits: 2, borrowing: false })],
+        },
+        {
+          name: 'De dos cifras, llevando',
+          year: 2,
+          exercises: [subtraction({ digits: 2, borrowing: true })],
+        },
+        {
+          name: 'De tres cifras, sin llevar',
+          year: 2,
+          exercises: [subtraction({ digits: 3, borrowing: false })],
+        },
+        {
+          name: 'De tres cifras, llevando',
+          year: 3,
+          exercises: [subtraction({ digits: 3, borrowing: true })],
+        },
+        {
+          name: 'De cinco cifras, llevando',
+          year: 4,
+          exercises: [subtraction({ digits: 5, borrowing: true })],
+        },
+      ],
+    },
+    {
+      id: 'times-tables',
+      name: 'Tablas de multiplicar',
+      requires: ['addition'],
+      levels: [
+        ...[2, 10, 5, 3, 4].map((table) => ({
+          name: `Tabla del ${table}`,
+          year: 2,
+          exercises: [timesTable({ tables: [table] })],
+        })),
+        ...[6, 7, 8, 9].map((table) => ({
+          name: `Tabla del ${table}`,
+          year: 3,
+          exercises: [timesTable({ tables: [table] })],
+        })),
+        {
+          name: 'Todas las tablas',
+          year: 3,
+          exercises: [timesTable({ tables: [2, 3, 4, 5, 6, 7, 8, 9, 10] })],
+        },
+      ],
+    },
+    {
+      id: 'multiplication',
+      name: 'Multiplicaciones',
+      requires: ['times-tables'],
+      levels: [
+        {
+          name: 'Dos cifras por una',
+          year: 3,
+          exercises: [multiplication({ digits: 2, by: 1 })],
+        },
+        {
+          name: 'Tres cifras por una',
+          year: 3,
+          exercises: [multiplication({ digits: 3, by: 1 })],
+        },
+        {
+          name: 'Dos cifras por dos',
+          year: 4,
+          exercises: [multiplication({ digits: 2, by: 2 })],
+        },
+        {
+          name: 'Tres cifras por dos',
+          year: 4,
+          exercises: [multiplication({ digits: 3, by: 2 })],
+        },
+        {
+          name: 'Tres cifras por tres',
+          year: 5,
+          exercises: [multiplication({ digits: 3, by: 3 })],
+        },
+      ],
+    },
+    {
+      id: 'division',
+      name: 'Divisiones',
+      requires: ['times-tables', 'subtraction'],
+      levels: [
+        {
+          name: 'Con las tablas',
+          year: 3,
+          exercises: [division({ divisor: 1, quotient: 1 })],
+        },
+        {
+          name: 'Entre una cifra, resultado de dos',
+          year: 4,
+          exercises: [division({ divisor: 1, quotient: 2 })],
+        },
+        {
+          name: 'Entre una cifra, resultado de tres',
+          year: 4,
+          exercises: [division({ divisor: 1, quotient: 3 })],
+        },
+        {
+          name: 'Entre dos cifras, resultado de dos',
+          year: 5,
+          exercises: [division({ divisor: 2, quotient: 2 })],
+        },
+        {
+          name: 'Entre dos cifras, resultado de tres',
+          year: 6,
+          exercises: [division({ divisor: 2, quotient: 3 })],
+        },
+      ],
+    },
+  ],
+};
