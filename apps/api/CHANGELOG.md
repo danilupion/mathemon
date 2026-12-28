@@ -1,5 +1,11 @@
 # @mathemon/api
 
+## 0.2.0
+
+### Minor Changes
+
+- 27eabcd: Sign up and in with Google, instead of an email and a password.
+
 ## 0.1.0
 
 ### Minor Changes
