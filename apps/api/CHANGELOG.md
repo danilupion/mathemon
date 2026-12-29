@@ -1,5 +1,12 @@
 # @mathemon/api
 
+## 0.6.0
+
+### Minor Changes
+
+- 3d695ef: Rounds are corrected at the end unless a family chooses otherwise, and there's no second try unless they give one.
+  Levels move with the child's rounds, and each child has a page for their family with how they're doing.
+
 ## 0.5.0
 
 ### Minor Changes
