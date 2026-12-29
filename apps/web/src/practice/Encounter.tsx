@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { PokemonImage } from '@/pokedex/PokemonImage';
+import { Meadow } from '@/ui/Meadow';
 import { button, card, stack, title } from '@/ui/styles';
 
 import type { RoundNames } from './Round';
@@ -34,16 +35,25 @@ export const Encounter = ({
   const choice = { child: round.childId, skill: round.skill };
   return (
     <div className={cx(card, stack(), css({ alignItems: 'center', textAlign: 'center' }))}>
-      <PokemonImage
-        species={species}
-        alt=""
+      <Meadow
         className={css({
-          maxW: '64',
-          animation: caught
-            ? 'arrive 0.6s ease-out'
-            : 'arrive 0.6s ease-out, flee 0.8s 1s ease-in forwards',
+          w: 'full',
+          justifyContent: 'center',
+          pt: { base: '6', md: '8' },
+          pb: '3',
         })}
-      />
+      >
+        <PokemonImage
+          species={species}
+          alt=""
+          className={css({
+            w: { base: '52', md: '64' },
+            animation: caught
+              ? 'arrive 0.6s ease-out'
+              : 'arrive 0.6s ease-out, flee 0.8s 1s ease-in forwards',
+          })}
+        />
+      </Meadow>
       <h1 ref={heading} tabIndex={-1} className={cx(title, css({ outline: 'none' }))}>
         {t(caught ? 'caught' : 'fled', { name })}
       </h1>

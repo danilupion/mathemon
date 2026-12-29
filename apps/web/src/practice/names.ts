@@ -8,6 +8,7 @@ export const namesOf = ({ skill: id, level }: { skill: string; level: number }):
   return {
     skill: skill?.name ?? id,
     level: skill?.levels[level - 1]?.name ?? '',
+    mascot: skill?.mascot,
     nextLevel: skill && level < skill.levels.length ? level + 1 : undefined,
   };
 };

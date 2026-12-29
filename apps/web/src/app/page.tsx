@@ -6,8 +6,12 @@ import { css, cx } from 'styled-system/css';
 import { getChildren, getSession } from '@/data';
 import { ChildForm } from '@/family/ChildForm';
 import { PokemonImage } from '@/pokedex/PokemonImage';
+import { toneOf } from '@/pokedex/tone';
+import { Ball } from '@/ui/Ball';
+import { Meadow } from '@/ui/Meadow';
 import { NarrowPage, Page } from '@/ui/Page';
-import { button, card, muted, row, stack, title } from '@/ui/styles';
+import { button, muted, row, stack, subtitle, title } from '@/ui/styles';
+import { face, tile, tileName, tiles } from '@/ui/tiles';
 
 const SHOWN = [1, 4, 7, 25];
 const REASONS = ['hints', 'keeps', 'years'] as const;
@@ -17,16 +21,24 @@ const Landing = async () => {
   return (
     <div className={stack({ gap: 'lg' })}>
       <section className={stack()}>
-        <div className={css({ display: 'flex', gap: '2', maxW: 'md' })}>
+        <Meadow
+          className={css({
+            justifyContent: 'center',
+            gap: { md: '4' },
+            px: '3',
+            pt: '14',
+            pb: '2',
+          })}
+        >
           {SHOWN.map((species) => (
             <PokemonImage
               key={species}
               species={species}
               alt=""
-              className={css({ minW: '0', flex: '1' })}
+              className={css({ minW: '0', flex: '1', maxW: '40' })}
             />
           ))}
-        </div>
+        </Meadow>
         <h1 className={cx(title, css({ fontSize: { base: '4xl', md: '6xl' } }))}>{t('title')}</h1>
         <p className={css({ fontSize: 'xl', maxW: '2xl' })}>{t('text')}</p>
         <div className={row}>
@@ -48,7 +60,7 @@ const Landing = async () => {
       >
         {REASONS.map((reason) => (
           <li key={reason}>
-            <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{t(`${reason}Title`)}</h2>
+            <h2 className={subtitle}>{t(`${reason}Title`)}</h2>
             <p>{t(reason)}</p>
           </li>
         ))}
@@ -74,38 +86,19 @@ const HomePage = async () => {
   }
   return (
     <Page title={t('who')}>
-      <ul
-        className={css({
-          display: 'grid',
-          gap: '4',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 14rem), 1fr))',
-        })}
-      >
-        {children.map(({ id, nickname, schoolYear }) => (
-          <li key={id}>
-            <Link
-              href={`/jugar/${id}`}
-              className={cx(
-                card,
-                css({
-                  display: 'block',
-                  borderWidth: '3px',
-                  borderColor: 'transparent',
-                  _hover: { borderColor: 'action' },
-                }),
-              )}
-            >
-              <span
-                className={css({
-                  display: 'block',
-                  fontSize: '2xl',
-                  fontWeight: 'bold',
-                  overflowWrap: 'anywhere',
-                })}
-              >
-                {nickname}
-              </span>
-              <span className={muted}>{yearName(schoolYear)}</span>
+      <ul className={tiles}>
+        {children.map(({ id, nickname, schoolYear, companion }) => (
+          <li
+            key={id}
+            className={cx(
+              tile,
+              companion === null ? css({ '--tone': 'token(colors.surface)' }) : toneOf(companion),
+            )}
+          >
+            <Link href={`/jugar/${id}`} data-face className={face}>
+              {companion === null ? <Ball /> : <PokemonImage species={companion} alt="" />}
+              <span className={tileName}>{nickname}</span>
+              <span>{yearName(schoolYear)}</span>
             </Link>
           </li>
         ))}

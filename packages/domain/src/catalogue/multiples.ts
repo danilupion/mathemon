@@ -7,12 +7,16 @@ import { alwaysLeftOver, lcmGcdProblem, lcmOrGcdChoice } from '../exercises/mult
 export const multiples: Topic = {
   id: 'multiples',
   name: 'Múltiplos y divisores',
+  // Klinklang: gears.
+  mascot: 601,
   skills: [
     {
       id: 'lcm-gcd',
       name: 'm.c.m. y m.c.d.',
       requires: ['multiplication', 'division'],
       pokemon: ['electric', 'steel', 'normal'],
+      // Klink: gears, which meet again every so many turns.
+      mascot: 599,
       levels: [
         {
           name: 'm.c.m. de dos números',
@@ -55,6 +59,8 @@ export const multiples: Topic = {
       name: 'Problemas de m.c.m. y m.c.d.',
       requires: ['lcm-gcd'],
       pokemon: ['psychic', 'ghost', 'dark'],
+      // Combee: cells that share their sides.
+      mascot: 415,
       levels: [
         {
           name: 'Cuándo vuelven a coincidir',

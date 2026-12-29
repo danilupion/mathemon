@@ -21,12 +21,16 @@ import { trueOrFalse } from '../exercises/decimals/true-false.js';
 export const decimals: Topic = {
   id: 'decimals',
   name: 'Fracciones y decimales',
+  // Alakazam: it never forgets a figure.
+  mascot: 65,
   skills: [
     {
       id: 'shaded-part',
       name: 'La parte coloreada',
       requires: [],
       pokemon: ['fairy', 'normal', 'electric'],
+      // Smeargle: it paints.
+      mascot: 235,
       levels: [
         { name: 'Como fracción', year: 4, exercises: [shadedFraction({ parts: 10 })] },
         { name: 'Con decimales', year: 5, exercises: [shadedDecimal({})] },
@@ -37,6 +41,8 @@ export const decimals: Topic = {
       name: 'De fracción a decimal',
       requires: ['shaded-part', 'division'],
       pokemon: ['water', 'ice', 'steel'],
+      // Caterpie, which turns into Butterfree.
+      mascot: 10,
       levels: [
         {
           name: 'Entre 10 y entre 100',
@@ -66,6 +72,8 @@ export const decimals: Topic = {
       name: 'De decimal a fracción',
       requires: ['fractions-to-decimals', 'equivalent-fractions'],
       pokemon: ['flying', 'bug', 'poison'],
+      // Butterfree, which was Caterpie.
+      mascot: 12,
       levels: [
         {
           name: 'Décimas y centésimas',
@@ -84,6 +92,8 @@ export const decimals: Topic = {
       name: 'Parejas, recta y tabla',
       requires: ['fractions-to-decimals'],
       pokemon: ['fire', 'electric', 'grass'],
+      // Plusle: always in a pair.
+      mascot: 311,
       levels: [
         {
           name: 'Parejas',
@@ -103,6 +113,8 @@ export const decimals: Topic = {
       name: 'Comparar fracciones y decimales',
       requires: ['fractions-to-decimals', 'comparing-fractions'],
       pokemon: ['fighting', 'rock', 'dark'],
+      // Meditite: balance.
+      mascot: 307,
       levels: [
         { name: '¿Cuál es mayor?', year: 6, exercises: [compareTogether({})] },
         { name: 'Ordenar', year: 6, exercises: [orderTogether({ count: 4 })] },
@@ -114,6 +126,8 @@ export const decimals: Topic = {
       name: 'Problemas con fracciones y decimales',
       requires: ['fractions-to-decimals'],
       pokemon: ['ground', 'psychic', 'dragon'],
+      // Meowth: coins.
+      mascot: 52,
       levels: [
         {
           name: 'Medidas y distancias',

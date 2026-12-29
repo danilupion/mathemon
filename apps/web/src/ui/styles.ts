@@ -86,14 +86,19 @@ export const stack = cva({
 export const row = css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '3' });
 
 export const title = css({
-  fontSize: { base: '3xl', md: '4xl' },
+  fontFamily: 'display',
+  fontSize: { base: '3xl', md: '5xl' },
   fontWeight: 'extrabold',
-  lineHeight: '1.15',
-  letterSpacing: '-0.02em',
+  lineHeight: '1.1',
   textWrap: 'balance',
 });
 
-export const subtitle = css({ fontSize: '2xl', fontWeight: 'bold', lineHeight: '1.25' });
+export const subtitle = css({
+  fontFamily: 'display',
+  fontSize: '2xl',
+  fontWeight: 'bold',
+  lineHeight: '1.2',
+});
 
 export const muted = css({ color: 'muted' });
 

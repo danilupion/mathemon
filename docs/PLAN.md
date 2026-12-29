@@ -5,6 +5,7 @@
 | M1 Foundations                       | done        |
 | M2 Live: accounts, practice, Pokédex | done        |
 | M3 6th-year maths                    | done        |
+| Lobby, logo and icons                | done        |
 | M4 Adapting, and the parent's view   | not started |
 | M5 Quests                            | not started |
 | M6 Other subjects, printable sheets  | not started |
@@ -33,6 +34,13 @@
 - Divisions with a remainder.
 - Six Pokémon regions, one for each year of primary, and families met in order
   ([ADR-0005](adr/0005-pokemon.md)).
+
+## Lobby, logo and icons
+
+- The child's page is a few coloured tiles, each with its Pokémon, and one tap starts a round: the four operations have
+  the ones they had in the first Mathemon. Topics come first when there are several, and levels are behind a button.
+- The last Pokémon a child caught greets them, and stands for them where they choose who plays.
+- A ball with a plus on its button is the logo, the browser tab's icon and the home screen's. To be looked at again.
 
 ## M4 Adapting, and the parent's view
 

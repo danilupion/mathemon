@@ -124,6 +124,19 @@ test('a nickname is never sent by the browser itself, before the page is ready',
   await addFirstChild(page, 'Peque', '2.º de Primaria');
 });
 
+test('browser tabs and home screens have their icon', async ({ page }) => {
+  await page.goto('/');
+  const icons = await page
+    .locator('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')
+    .evaluateAll((links) => links.map((link) => (link as HTMLLinkElement).href));
+  const manifest = await page.request.get('/manifest.webmanifest');
+  const { icons: installed } = (await manifest.json()) as { icons: { src: string }[] };
+  expect(icons.length).toBeGreaterThanOrEqual(4);
+  for (const url of ['/favicon.ico', ...icons, ...installed.map(({ src }) => src)]) {
+    expect((await page.request.get(url)).status(), url).toBe(200);
+  }
+});
+
 test('the privacy page says who answers for the site', async ({ page }) => {
   await page.goto('/privacidad');
   await expect(page.getByText('Nombre de ejemplo. Escribe a hola@example.test.')).toBeVisible();

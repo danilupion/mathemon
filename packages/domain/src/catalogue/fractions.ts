@@ -25,12 +25,16 @@ import {
 export const fractions: Topic = {
   id: 'fractions',
   name: 'Fracciones',
+  // Slurpuff: a cake.
+  mascot: 685,
   skills: [
     {
       id: 'equivalent-fractions',
       name: 'Fracciones equivalentes',
       requires: ['times-tables'],
       pokemon: ['grass', 'bug', 'fairy'],
+      // Ditto: the same, looking different.
+      mascot: 132,
       levels: [
         {
           name: 'Completar',
@@ -58,6 +62,8 @@ export const fractions: Topic = {
       name: 'Comparar fracciones',
       requires: ['equivalent-fractions'],
       pokemon: ['ice', 'flying', 'water'],
+      // Machop: who is stronger.
+      mascot: 66,
       levels: [
         {
           name: 'Con el mismo denominador o numerador',
@@ -89,6 +95,8 @@ export const fractions: Topic = {
       name: 'Números mixtos',
       requires: ['equivalent-fractions'],
       pokemon: ['poison', 'fighting', 'normal'],
+      // Slowbro: one whole and a bit more.
+      mascot: 80,
       levels: [
         {
           name: 'De número mixto a fracción',
@@ -115,6 +123,8 @@ export const fractions: Topic = {
       name: 'Operaciones con fracciones',
       requires: ['equivalent-fractions'],
       pokemon: ['fire', 'dragon', 'rock'],
+      // Eevee: it can become anything.
+      mascot: 133,
       levels: [
         {
           name: 'Sumar y restar con el mismo denominador',
@@ -153,6 +163,8 @@ export const fractions: Topic = {
       name: 'Fracción de una cantidad',
       requires: ['multiplication', 'division'],
       pokemon: ['ground', 'grass', 'water'],
+      // Swirlix: a sweet to share out.
+      mascot: 684,
       levels: [
         {
           name: 'Calcular la parte',
@@ -176,6 +188,8 @@ export const fractions: Topic = {
       name: 'Problemas de fracciones',
       requires: ['fraction-operations', 'fraction-of-amount'],
       pokemon: ['ghost', 'psychic', 'dragon'],
+      // Psyduck: problems give it a headache.
+      mascot: 54,
       levels: [
         { name: 'Lo que queda', year: 6, exercises: [whatIsLeft({})] },
         { name: 'Llenar vasos y botellas', year: 6, exercises: [fillGlasses({})] },

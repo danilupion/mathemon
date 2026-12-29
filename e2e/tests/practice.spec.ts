@@ -6,6 +6,7 @@ import {
   expectAccessible,
   signUp,
   startLevel,
+  startSkill,
   test,
   workOut,
 } from './helpers.ts';
@@ -105,7 +106,7 @@ test('a wrong answer gets a second try, then the solution, and the Pokémon flee
 test('answers can be written from the units, and that is remembered', async ({ page }) => {
   await signUp(page);
   await addFirstChild(page, 'Peque', '5.º de Primaria');
-  await page.getByRole('button', { name: 'Empezar: Divisiones', exact: true }).click();
+  await startSkill(page, 'Divisiones');
   await page.getByLabel('Escribir empezando por las unidades').check();
   await answerBox(page).focus();
   await page.keyboard.type('321');

@@ -62,7 +62,7 @@ describe('children', () => {
     const { children } = (await browser.send('GET', '/api/children')).json<{
       children: ChildView[];
     }>();
-    expect(children).toEqual([{ id, nickname: 'Mayor', schoolYear: 6 }]);
+    expect(children).toEqual([{ id, nickname: 'Mayor', schoolYear: 6, companion: null }]);
     expect((await browser.send('DELETE', `/api/children/${id}`)).statusCode).toBe(200);
     expect((await browser.send('GET', `/api/children/${id}`)).statusCode).toBe(404);
   });
@@ -317,6 +317,9 @@ describe('the Pokémon', () => {
     expect(met.every((species) => species >= 1 && species <= 151)).toBe(true);
     // None twice while there are others to meet.
     expect(new Set(met).size).toBe(5);
+    // The last one caught keeps the child company.
+    const { companion } = (await browser.send('GET', `/api/children/${child}`)).json<ChildView>();
+    expect(companion).toBe(met.at(-1));
   });
 });
 

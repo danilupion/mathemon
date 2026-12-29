@@ -131,8 +131,19 @@ test('an order can be put right from where it was left', async ({ page }) => {
 
 test('the page of a child in sixth year', async ({ page }, info) => {
   await begin(page);
-  await expect(page.getByRole('heading', { level: 3 }).first()).toHaveText('Fracciones');
+  await expect(page.getByRole('main').getByRole('listitem').first()).toHaveText('Fracciones');
+  await expectAccessible(page);
   await page.screenshot({ path: info.outputPath('child.png'), fullPage: true });
+  await page.getByRole('link', { name: 'Fracciones', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Fracciones' })).toBeVisible();
+  await expectAccessible(page);
+  await page.screenshot({ path: info.outputPath('topic.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Nivel 2 de Comparar fracciones: elegir otro' }).click();
+  await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(4);
+  await expectAccessible(page);
+  await page.screenshot({ path: info.outputPath('levels.png') });
+  await page.getByRole('button', { name: 'Cerrar' }).click();
+  await page.goBack();
   await page.getByRole('link', { name: 'Pokédex' }).click();
   await expect(page.getByRole('navigation', { name: 'Regiones' }).getByRole('link')).toHaveCount(6);
   await expectAccessible(page);

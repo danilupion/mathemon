@@ -14,6 +14,8 @@ import {
   solutionSchema,
 } from '../grading.js';
 import { compare, formatNumber, over, type Rational, rational, times } from '../numbers.js';
+import { REACHED } from '../pokemon/reached.js';
+import { isFrom } from '../pokemon/regions.js';
 import { createRound, ROUND_SIZE } from '../round.js';
 import { FIRST_YEAR, LAST_YEAR } from '../skills.js';
 import { evaluate, statements } from '../testing/evaluate.js';
@@ -88,6 +90,17 @@ describe('the catalogue', () => {
     for (const id of SKILLS.keys()) {
       visit(id, []);
     }
+  });
+
+  it('gives each skill a Pokémon of its own, from a region some exercise leads to', () => {
+    const mascots = [...SKILLS.values()].map(({ mascot }) => mascot);
+    expect(new Set(mascots).size).toBe(mascots.length);
+    const all = [
+      ...mascots,
+      ...CATALOGUE.flatMap(({ topics }) => topics).map(({ mascot }) => mascot),
+    ];
+    // The app has the images of those regions only.
+    expect(all.filter((mascot) => !REACHED.some((region) => isFrom(region, mascot)))).toEqual([]);
   });
 
   it('orders the levels of a skill by school year', () => {

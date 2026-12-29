@@ -1,4 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
+import { CATALOGUE } from '@mathemon/domain/catalogue/index';
 import { type Answer, rightAnswer, solutionSchema } from '@mathemon/domain/grading';
 import { test as base, expect, type Page } from '@playwright/test';
 import { randomInt, randomUUID } from 'node:crypto';
@@ -63,13 +64,32 @@ export const signedInAnHourAgo = async (email: string): Promise<void> => {
   );
 };
 
+const TOPICS = CATALOGUE.flatMap(({ topics }) => topics);
+
+/** From the child's page, goes to the topic a skill is in, unless the skill is already there. */
+const showSkill = async (page: Page, name: string): Promise<void> => {
+  const start = page.getByRole('button', { name: `Empezar: ${name}`, exact: true });
+  const topic = TOPICS.find(({ skills }) => skills.some((skill) => skill.name === name));
+  const link = page.getByRole('link', { name: topic?.name ?? '', exact: true });
+  await expect(start.or(link)).toBeVisible();
+  if (await link.isVisible()) {
+    await link.click();
+  }
+  await expect(start).toBeVisible();
+};
+
+/** Starts a round of a skill at the level its tile offers. */
+export const startSkill = async (page: Page, name: string): Promise<void> => {
+  await showSkill(page, name);
+  await page.getByRole('button', { name: `Empezar: ${name}`, exact: true }).click();
+  await expect(page.getByText('Pregunta 1 de 10')).toBeAttached();
+};
+
 /** Starts a round of a skill at a level, whatever its school year. */
-export const startLevel = async (page: Page, skill: string, level: number): Promise<void> => {
-  const card = page
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('heading', { name: skill, exact: true }) });
-  await card.getByText('Elegir otro nivel').click();
-  await card.getByRole('button', { name: `Empezar el nivel ${level}:` }).click();
+export const startLevel = async (page: Page, name: string, level: number): Promise<void> => {
+  await showSkill(page, name);
+  await page.getByRole('button', { name: new RegExp(`^Nivel \\d+ de ${name}:`) }).click();
+  await page.getByRole('button', { name: `Empezar el nivel ${level}:` }).click();
   await expect(page.getByText('Pregunta 1 de 10')).toBeAttached();
 };
 

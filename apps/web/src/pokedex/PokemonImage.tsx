@@ -10,6 +10,7 @@ export const PokemonImage = ({
   species: number;
   alt: string;
   outline?: boolean;
+  /** With its width, which is all there is otherwise. */
   className?: string;
 }) => (
   // eslint-disable-next-line @next/next/no-img-element -- already the size it's shown at
@@ -21,13 +22,13 @@ export const PokemonImage = ({
     loading="lazy"
     decoding="async"
     className={cx(
-      css({ w: 'full', h: 'auto', aspectRatio: '1', objectFit: 'contain' }),
+      css({ h: 'auto', aspectRatio: '1', objectFit: 'contain' }),
       outline &&
         css({
           filter: 'brightness(0) opacity(0.45)',
           _dark: { filter: 'brightness(0) invert(1) opacity(0.35)' },
         }),
-      className,
+      className ?? css({ w: 'full' }),
     )}
   />
 );

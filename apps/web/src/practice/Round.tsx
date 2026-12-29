@@ -10,6 +10,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'rea
 import { css, cx } from 'styled-system/css';
 
 import { callApi } from '@/api-client';
+import { PokemonImage } from '@/pokedex/PokemonImage';
 import { ErrorNotice } from '@/ui/ErrorNotice';
 import { button, card, muted, stack, subtitle, unseen } from '@/ui/styles';
 import { SubmitButton } from '@/ui/SubmitButton';
@@ -109,6 +110,8 @@ const Feedback = ({ question }: { question: QuestionView }) => {
 export interface RoundNames {
   skill: string;
   level: string;
+  /** The number of the skill's Pokémon. */
+  mascot: number | undefined;
   /** The skill's next level, if it has one. */
   nextLevel: number | undefined;
 }
@@ -282,9 +285,18 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
           alignItems: 'center',
         })}
       >
-        <h1 className={css({ fontWeight: 'bold' })}>
-          {names.skill} <span className={muted}>· {names.level}</span>
-        </h1>
+        <div className={css({ display: 'flex', alignItems: 'center', gap: '3' })}>
+          {names.mascot !== undefined && (
+            <PokemonImage
+              species={names.mascot}
+              alt=""
+              className={css({ flexShrink: '0', w: { base: '12', md: '16' } })}
+            />
+          )}
+          <h1 className={css({ fontWeight: 'bold', lineHeight: '1.3' })}>
+            {names.skill} <span className={muted}>· {names.level}</span>
+          </h1>
+        </div>
         <Link
           href={`/jugar/${round.childId}`}
           className={cx(button({ look: 'quiet' }), css({ flexShrink: '0' }))}

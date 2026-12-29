@@ -7,6 +7,8 @@ export interface ChildView {
   readonly id: string;
   readonly nickname: string;
   readonly schoolYear: number;
+  /** The number of the last Pokémon they caught, who keeps them company. */
+  readonly companion: number | null;
 }
 
 export interface AttemptView {

@@ -10,6 +10,7 @@ import { css, cx } from 'styled-system/css';
 
 import { getChild, getPokedex } from '@/data';
 import { PokemonImage } from '@/pokedex/PokemonImage';
+import { toneOf } from '@/pokedex/tone';
 import { Page } from '@/ui/Page';
 import { button, card, muted, row, subtitle } from '@/ui/styles';
 
@@ -85,11 +86,18 @@ const PokedexPage = async ({ params, searchParams }: PageProps<'/jugar/[child]/p
               key={number}
               className={cx(
                 card,
-                css({ p: '3!', textAlign: 'center', bg: entry ? 'surface' : 'sunken' }),
+                css({ p: '3!', textAlign: 'center' }),
+                // In the colour of its type, once it's caught.
+                have
+                  ? cx(toneOf(number), css({ bg: 'var(--tone)' }))
+                  : css({ bg: entry ? 'surface' : 'sunken' }),
               )}
             >
               <span
-                className={cx(muted, css({ display: 'block', fontSize: 'sm', textAlign: 'left' }))}
+                className={cx(
+                  !have && muted,
+                  css({ display: 'block', fontSize: 'sm', textAlign: 'left' }),
+                )}
               >
                 {String(number).padStart(3, '0')}
               </span>
@@ -114,7 +122,7 @@ const PokedexPage = async ({ params, searchParams }: PageProps<'/jugar/[child]/p
                 {entry ? name : <span className={muted}>{t('unknown')}</span>}
               </span>
               {entry && (
-                <span className={cx(muted, css({ fontSize: 'sm' }))}>
+                <span className={cx(!have && muted, css({ fontSize: 'sm' }))}>
                   {have ? t('caughtTimes', { count: entry.caught }) : t('seenLabel')}
                 </span>
               )}

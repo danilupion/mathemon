@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { PropsWithChildren } from 'react';
 
+import '@fontsource-variable/baloo-2';
 import '@fontsource-variable/lexend';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -8,6 +9,7 @@ import Link from 'next/link';
 import { css, cx } from 'styled-system/css';
 
 import { getSession } from '@/data';
+import { Ball } from '@/ui/Ball';
 import { button, link, muted } from '@/ui/styles';
 
 import './globals.css';
@@ -72,16 +74,19 @@ const RootLayout = async ({ children }: Readonly<PropsWithChildren>) => {
               alignItems: 'center',
               gap: '2',
               minH: '12',
-              fontSize: '2xl',
+              fontFamily: 'display',
+              fontSize: { base: '2xl', md: '3xl' },
               fontWeight: 'extrabold',
-              letterSpacing: '-0.03em',
+              lineHeight: '1',
             })}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed image */}
-            <img src="/icon.svg" alt="" width={36} height={36} />
+            <Ball size={44} className={css({ w: { base: '9', md: '11' }, h: 'auto' })} />
             {t('name')}
           </Link>
-          <Link href={signedIn ? '/familia' : '/entrar'} className={button({ look: 'quiet' })}>
+          <Link
+            href={signedIn ? '/familia' : '/entrar'}
+            className={cx(button({ look: 'quiet' }), css({ whiteSpace: 'nowrap' }))}
+          >
             {signedIn ? t('account') : t('signIn')}
           </Link>
         </header>

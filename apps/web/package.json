@@ -17,6 +17,7 @@
     "docker:push": "docker push \"${DOCKER_REGISTRY:+${DOCKER_REGISTRY}/}mathemon/web:${npm_package_version}${DOCKER_TAG_SUFFIX:+.${DOCKER_TAG_SUFFIX}}\""
   },
   "dependencies": {
+    "@fontsource-variable/baloo-2": "6.0.0",
     "@fontsource-variable/lexend": "5.3.1",
     "@mathemon/domain": "workspace:*",
     "@mathemon/i18n": "workspace:*",

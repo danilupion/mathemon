@@ -25,13 +25,44 @@ const ownFamily = async (trx: Transaction<DB>): Promise<string> => {
   return family.id;
 };
 
-const view = (row: { id: string; nickname: string; school_year: number }): ChildView => ({
-  id: row.id,
-  nickname: row.nickname,
-  schoolYear: row.school_year,
-});
-
 const COLUMNS = ['id', 'nickname', 'school_year'] as const;
+
+/** The family's children, or one of them, each with the last Pokémon they caught. */
+const readChildren = async (trx: Transaction<DB>, id?: string): Promise<ChildView[]> =>
+  (
+    await trx
+      .selectFrom('app.children as c')
+      .select((eb) => [
+        'c.id',
+        'c.nickname',
+        'c.school_year',
+        eb
+          .selectFrom('app.encounters as e')
+          .select('e.species')
+          .whereRef('e.family_id', '=', 'c.family_id')
+          .whereRef('e.child_id', '=', 'c.id')
+          .where('e.caught', '=', true)
+          .orderBy('e.met_at', 'desc')
+          .limit(1)
+          .as('companion'),
+      ])
+      .$if(id !== undefined, (query) => query.where('c.id', '=', id ?? ''))
+      .orderBy('c.id')
+      .execute()
+  ).map((row) => ({
+    id: row.id,
+    nickname: row.nickname,
+    schoolYear: row.school_year,
+    companion: row.companion,
+  }));
+
+const readChild = async (trx: Transaction<DB>, id: string): Promise<ChildView> => {
+  const [child] = await readChildren(trx, id);
+  if (!child) {
+    throw new Refusal('notFound');
+  }
+  return child;
+};
 
 /** A child of the account's family, or a refusal: someone else's looks the same as none. */
 export const findChild = async (trx: Transaction<DB>, id: string) => {
@@ -51,9 +82,7 @@ export const childRoutes =
   async (scope: FastifyInstance): Promise<void> => {
     scope.get('/children', async (request, reply) =>
       signedIn(request, reply, async (trx) => ({
-        children: (
-          await trx.selectFrom('app.children').select(COLUMNS).orderBy('id').execute()
-        ).map(view),
+        children: await readChildren(trx),
       })),
     );
 
@@ -69,34 +98,29 @@ export const childRoutes =
           throw new Refusal('limit');
         }
         void reply.code(201);
-        return view(
-          await trx
-            .insertInto('app.children')
-            .values({ family_id: family, nickname, school_year: schoolYear })
-            .returning(COLUMNS)
-            .executeTakeFirstOrThrow(),
-        );
+        const { id } = await trx
+          .insertInto('app.children')
+          .values({ family_id: family, nickname, school_year: schoolYear })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        return readChild(trx, id);
       }),
     );
 
     scope.get('/children/:id', async (request, reply) =>
-      signedIn(request, reply, async (trx) =>
-        view(await findChild(trx, parse(idParams, request.params).id)),
-      ),
+      signedIn(request, reply, async (trx) => readChild(trx, parse(idParams, request.params).id)),
     );
 
     scope.put('/children/:id', async (request, reply) =>
       signedIn(request, reply, async (trx) => {
         const { id } = await findChild(trx, parse(idParams, request.params).id);
         const { nickname, schoolYear } = parse(childSchema, request.body);
-        return view(
-          await trx
-            .updateTable('app.children')
-            .set({ nickname, school_year: schoolYear })
-            .where('id', '=', id)
-            .returning(COLUMNS)
-            .executeTakeFirstOrThrow(),
-        );
+        await trx
+          .updateTable('app.children')
+          .set({ nickname, school_year: schoolYear })
+          .where('id', '=', id)
+          .execute();
+        return readChild(trx, id);
       }),
     );
 

@@ -25,11 +25,14 @@ export const StartRound = ({
   look,
   size,
   label,
+  className,
   children,
 }: RoundChoice & {
   look?: 'solid' | 'outline';
   size?: 'md' | 'lg';
   label?: string;
+  /** Its own look, instead of a button's. */
+  className?: string;
   children: ReactNode;
 }) => {
   const router = useRouter();
@@ -39,7 +42,12 @@ export const StartRound = ({
   );
   return (
     <form onSubmit={onSubmit}>
-      <SubmitButton className={button({ look, size })} aria-label={label} disabled={pending}>
+      <SubmitButton
+        data-face
+        className={className ?? button({ look, size })}
+        aria-label={label}
+        disabled={pending}
+      >
         {children}
       </SubmitButton>
       <ErrorNotice error={error} />

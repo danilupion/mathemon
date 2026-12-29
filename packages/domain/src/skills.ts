@@ -28,12 +28,16 @@ export interface Skill {
   readonly requires: readonly string[];
   /** The main types of the Pokémon its rounds lead to. Skills may share them. */
   readonly pokemon: readonly PokemonType[];
+  /** The number of the Pokémon that stands for it. */
+  readonly mascot: number;
   readonly levels: readonly Level[];
 }
 
 export interface Topic {
   readonly id: string;
   readonly name: string;
+  /** The number of the Pokémon that stands for it. */
+  readonly mascot: number;
   readonly skills: readonly Skill[];
 }
 

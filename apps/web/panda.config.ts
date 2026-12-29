@@ -3,8 +3,9 @@ import { defineConfig } from '@pandacss/dev';
 const mode = (light: string, dark: string) => ({ value: { base: light, _dark: dark } });
 
 /**
- * The look: big, calm and easy to read. Blue is for what can be pressed; green and amber say how an answer went, never
- * red, which would scold; red is only the Pokédex's.
+ * The look: big, bright and easy to read. Choosing what to play is colourful, each thing in the colour of its Pokémon;
+ * a question is calm. There, blue is for what can be pressed; green and amber say how an answer went, never red, which
+ * would scold; red is only the Pokédex's.
  */
 export default defineConfig({
   preflight: true,
@@ -29,6 +30,8 @@ export default defineConfig({
           body: {
             value: '"Lexend Variable", system-ui, -apple-system, sans-serif',
           },
+          // Round and loud, for titles and names.
+          display: { value: '"Baloo 2 Variable", "Lexend Variable", system-ui, sans-serif' },
         },
       },
       semanticTokens: {
@@ -48,7 +51,35 @@ export default defineConfig({
           goodSoft: mode('#dcf4e6', '#133626'),
           retry: mode('#8a4b00', '#ffc46b'),
           retrySoft: mode('#ffefd2', '#3b2a0c'),
-          dex: mode('#c81e3a', '#d42a46'),
+          dex: mode('#c81e3a', '#c0243e'),
+          // The meadow, by day and by night.
+          skyTop: mode('#8fd2ff', '#0b1838'),
+          skyLow: mode('#d8f1ff', '#27406f'),
+          cloud: mode('#ffffff', '#31487a'),
+          sun: mode('#ffe066', '#eef3ff'),
+          hillFar: mode('#a5dd84', '#234a33'),
+          hillNear: mode('#79c661', '#1a3a28'),
+          // Each type of Pokémon, behind it: the ink is read on all of them.
+          type: {
+            normal: mode('#eadfc9', '#574d3b'),
+            fire: mode('#ffb585', '#7d3d19'),
+            water: mode('#94d1ff', '#1f527f'),
+            grass: mode('#a9e08c', '#2f5e28'),
+            electric: mode('#ffe067', '#6b5612'),
+            ice: mode('#b4ecee', '#23595c'),
+            fighting: mode('#f7ae93', '#773724'),
+            poison: mode('#d6adf0', '#573472'),
+            ground: mode('#e8c68f', '#664c22'),
+            flying: mode('#bccfff', '#374b83'),
+            psychic: mode('#dcbcff', '#563a80'),
+            bug: mode('#d2e572', '#515d17'),
+            rock: mode('#dacb9f', '#5a4f30'),
+            ghost: mode('#c0b3e4', '#44386b'),
+            dragon: mode('#b0baff', '#39448c'),
+            dark: mode('#b9b0ac', '#423b38'),
+            steel: mode('#c4d5e2', '#3d5160'),
+            fairy: mode('#ffbcdd', '#77305a'),
+          },
         },
         shadows: {
           card: mode('0 1px 2px #16233d1f, 0 6px 20px -8px #16233d33', '0 0 0 1px #ffffff14'),

@@ -10,12 +10,16 @@ import { subtraction } from '../exercises/arithmetic/subtraction.js';
 export const operations: Topic = {
   id: 'operations',
   name: 'Operaciones',
+  // Pikachu, whom everybody knows.
+  mascot: 25,
   skills: [
     {
       id: 'addition',
       name: 'Sumas',
       requires: [],
       pokemon: ['grass', 'fire', 'bug'],
+      // As in the first Mathemon.
+      mascot: 1,
       levels: [
         {
           name: 'De una cifra, hasta 9',
@@ -59,6 +63,8 @@ export const operations: Topic = {
       name: 'Restas',
       requires: ['addition'],
       pokemon: ['normal', 'flying', 'water'],
+      // As in the first Mathemon.
+      mascot: 7,
       levels: [
         {
           name: 'De una cifra',
@@ -97,6 +103,8 @@ export const operations: Topic = {
       name: 'Tablas de multiplicar',
       requires: ['addition'],
       pokemon: ['ground', 'fighting', 'psychic', 'poison'],
+      // Dugtrio: three at a time.
+      mascot: 51,
       levels: [
         ...[2, 10, 5, 3, 4].map((table) => ({
           name: `Tabla del ${table}`,
@@ -120,6 +128,8 @@ export const operations: Topic = {
       name: 'Multiplicaciones',
       requires: ['times-tables'],
       pokemon: ['ground', 'fighting', 'psychic', 'poison'],
+      // As in the first Mathemon.
+      mascot: 4,
       levels: [
         {
           name: 'Dos cifras por una',
@@ -153,6 +163,8 @@ export const operations: Topic = {
       name: 'Divisiones',
       requires: ['times-tables', 'subtraction'],
       pokemon: ['rock', 'electric', 'steel', 'ghost', 'ice', 'dragon', 'fairy', 'dark'],
+      // As in the first Mathemon.
+      mascot: 25,
       levels: [
         {
           name: 'Con las tablas',
@@ -186,6 +198,8 @@ export const operations: Topic = {
       name: 'Divisiones con resto',
       requires: ['division'],
       pokemon: ['rock', 'ground', 'fighting', 'steel'],
+      // Pichu: the small one left over.
+      mascot: 172,
       levels: [
         {
           name: 'Con las tablas',

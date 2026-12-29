@@ -20,6 +20,9 @@ reason to try what's harder.
   evolutions are. If the one before is from a later region, it isn't waited for.
 - **Legendary ones wait** until half their region is caught.
 - **Nothing is repeated while something new is left.**
+- **Every skill and topic has a Pokémon that stands for it** (`mascot`, in the catalogue), with a reason a child can
+  guess: Meowth for money, Slurpuff, a cake, for fractions. Its type gives the tile its colour. It's only its face: what
+  turns up after a round follows the rules above.
 - **The server decides,** from the round's seed and what the child has caught (`packages/domain/src/pokemon`).
 
 ## Options considered
