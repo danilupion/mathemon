@@ -1,5 +1,12 @@
 # @mathemon/web
 
+## 0.4.0
+
+### Minor Changes
+
+- c39f5f0: A lobby to play in: coloured tiles with a Pokémon for each skill, one tap to start, and the last one caught to greet its
+  child. A new logo, and icons for browser tabs and home screens.
+
 ## 0.3.0
 
 ### Minor Changes
