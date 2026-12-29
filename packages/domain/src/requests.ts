@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 import { answerSchema } from './grading.js';
-import { FIRST_YEAR, LAST_YEAR } from './skills.js';
+import { CORRECTIONS, MAX_TRIES } from './round.js';
+import { FIRST_YEAR, LAST_YEAR, SKILL_CHOICES } from './skills.js';
 
 /** What the app sends to the API: its forms and the API check it with the same schemas. */
 
@@ -20,6 +21,15 @@ export const newRoundSchema = z.strictObject({
 
 /** A Pokémon chosen: as a region's starter, or to keep the child company. */
 export const speciesSchema = z.strictObject({ species: z.int().min(1).max(9999) });
+
+/** When a child's rounds are corrected, from the next one on. */
+export const correctionSchema = z.strictObject({ correction: z.enum(CORRECTIONS) });
+
+/** How many tries a child has at each question, from the next round on. */
+export const triesSchema = z.strictObject({ tries: z.int().min(1).max(MAX_TRIES) });
+
+/** What a family says of a skill; null to say nothing. */
+export const skillChoiceSchema = z.strictObject({ choice: z.enum(SKILL_CHOICES).nullable() });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

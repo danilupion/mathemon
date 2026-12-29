@@ -20,7 +20,8 @@ problems, words to mark in a sentence, and subjects not thought of yet.
   kind and never grade, so a hundred exercises need a handful of inputs.
 - **A right value in the wrong form is "almost"**, neither right nor wrong: 6/8 when it had to be simplified. It uses up
   a try, and says what's missing.
-- **Two tries, but one for a choice**, where the second would be a gift.
+- **One try,** or up to three if the family gives a child more, but never at a choice, where the second would be a gift
+  ([ADR-0006](0006-correcting-and-levels.md)).
 - **Prompts are data** (`content.ts`), drawn by the app: an operation in columns, on one line, text. New content is a new
   kind of block; existing ones never change shape, since the history holds them.
 - **The catalogue is code:** subject, topic, skill, level. Each level has a school year and lists its exercises. Years sort

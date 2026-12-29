@@ -33,10 +33,33 @@ const levelButton = css({
   _hover: { color: 'action' },
 });
 
+/** On the corner of what's worth going back to. */
+const Due = async () => (
+  <p
+    className={css({
+      position: 'absolute',
+      top: '-2',
+      right: '-1',
+      px: '3',
+      py: '1',
+      bg: 'surface',
+      borderRadius: 'full',
+      boxShadow: 'card',
+      fontSize: 'sm',
+      fontWeight: 'bold',
+      transform: 'rotate(3deg)',
+      pointerEvents: 'none',
+    })}
+  >
+    {(await getTranslations('child'))('due')}
+  </p>
+);
+
 /** A skill: a tap on it starts a round at the child's level. Another level is behind the button at its foot. */
 export const SkillTile = async ({
   skill,
   level,
+  due,
   child,
   caught,
 }: SkillToPlay & { child: string; caught: ReadonlySet<number> }) => {
@@ -54,6 +77,7 @@ export const SkillTile = async ({
         <PokemonImage species={skill.mascot} alt="" />
         <span className={tileName}>{skill.name}</span>
       </StartRound>
+      {due && <Due />}
       <div className={css({ px: '1', pb: '4', textAlign: 'center' })}>
         <Types types={skill.pokemon} />
         <p className={css({ pt: '1.5', fontSize: 'sm' })}>{t('left', { left })}</p>
@@ -96,7 +120,11 @@ export const SkillTile = async ({
 };
 
 /** A topic, with its Pokémon in front and those of two of its skills behind. */
-export const TopicTile = ({ topic, child }: Pick<TopicToPlay, 'topic'> & { child: string }) => {
+export const TopicTile = ({
+  topic,
+  now,
+  child,
+}: Pick<TopicToPlay, 'topic' | 'now'> & { child: string }) => {
   const others = topic.skills
     .map(({ mascot }) => mascot)
     .filter((mascot) => mascot !== topic.mascot)
@@ -134,6 +162,7 @@ export const TopicTile = ({ topic, child }: Pick<TopicToPlay, 'topic'> & { child
         </span>
         <span className={tileName}>{topic.name}</span>
       </Link>
+      {now.some(({ due }) => due) && <Due />}
     </li>
   );
 };

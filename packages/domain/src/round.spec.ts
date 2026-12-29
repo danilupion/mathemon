@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { SKILLS } from './catalogue/index.js';
-import { createRound, forChild, questionState, triesFor } from './round.js';
+import { createRound, forChild, questionState, triesFor, triesOfRound } from './round.js';
 import { type Skill, startingLevel, yearName } from './skills.js';
 
 const skill = (id: string): Skill => {
@@ -52,7 +52,7 @@ describe('createRound', () => {
 });
 
 describe('questionState', () => {
-  it('gives a second try, and closes when solved or out of tries', () => {
+  it('closes when solved or out of tries', () => {
     expect(questionState([], 2)).toEqual({ solved: false, closed: false });
     expect(questionState(['incorrect'], 2)).toEqual({ solved: false, closed: false });
     expect(questionState(['incorrect', 'almost'], 2)).toEqual({ solved: false, closed: true });
@@ -63,9 +63,14 @@ describe('questionState', () => {
 
 describe('triesFor', () => {
   it('gives one try when the second would be picking what is left', () => {
-    expect(triesFor({ kind: 'number', decimals: false })).toBe(2);
-    expect(triesFor({ kind: 'choice', options: [] })).toBe(1);
+    expect(triesFor({ kind: 'number', decimals: false }, 2)).toBe(2);
+    expect(triesFor({ kind: 'choice', options: [] }, 2)).toBe(1);
     expect(questionState(['incorrect'], 1)).toEqual({ solved: false, closed: true });
+  });
+
+  it('gives one when nobody says how it went until the end', () => {
+    expect(triesOfRound({ correction: 'end', tries: 3 })).toBe(1);
+    expect(triesOfRound({ correction: 'each', tries: 3 })).toBe(3);
   });
 });
 

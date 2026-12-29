@@ -15,14 +15,23 @@ import {
   solutionSchema,
   type Verdict,
 } from '@mathemon/domain/grading';
+import { currentLevel } from '@mathemon/domain/level';
 import { effortOf, meetPokemon } from '@mathemon/domain/pokemon/encounter';
 import { journeyOf } from '@mathemon/domain/pokemon/regions';
 import { speciesOf } from '@mathemon/domain/pokemon/species';
-import { createRound, questionState, ROUND_SIZE, triesFor } from '@mathemon/domain/round';
+import {
+  type Correction,
+  createRound,
+  questionState,
+  ROUND_SIZE,
+  triesFor,
+  triesOfRound,
+} from '@mathemon/domain/round';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 
 import { caughtBy } from '../children/pokemon.js';
+import { finishedRounds } from '../progress/store.js';
 import { Refusal } from '../refusal.js';
 
 type Trx = Transaction<DB>;
@@ -48,13 +57,14 @@ interface Attempt {
 const questionView = (
   row: { id: string; position: number; prompt: unknown; response: unknown; solution: unknown },
   attempts: readonly Attempt[],
+  tries: number,
 ): QuestionView => {
   const solution = solutionSchema.parse(row.solution);
   const { mistakes: _, ...shown } = solution;
   const response = responseSchema.parse(row.response);
   const state = questionState(
     attempts.map(({ verdict }) => verdict),
-    triesFor(response),
+    triesFor(response, tries),
   );
   return {
     id: row.id,
@@ -77,10 +87,16 @@ export const startRound = async (
   owner: Owner,
   skill: Skill,
   level: number,
+  settings: { correction: Correction; tries: number },
 ): Promise<string> => {
   const { id } = await trx
     .insertInto('app.rounds')
-    .values({ ...owner, kind: 'practice' })
+    .values({
+      ...owner,
+      kind: 'practice',
+      correction: settings.correction,
+      tries: triesOfRound(settings),
+    })
     .returning('id')
     .executeTakeFirstOrThrow();
   const questions = createRound({ skill, level, size: ROUND_SIZE, seed: randomUUID() });
@@ -121,10 +137,11 @@ const encounterOf = async (trx: Trx, round: string): Promise<EncounterView | nul
   return met ? encounterView(met.species, met.caught) : null;
 };
 
+/** A round as it is, with what may not be told yet: what leaves the API goes through `forPlayer`. */
 export const readRound = async (trx: Trx, id: string): Promise<RoundView> => {
   const round = await trx
     .selectFrom('app.rounds')
-    .select(['id', 'child_id', 'started_at', 'finished_at'])
+    .select(['id', 'child_id', 'correction', 'tries', 'started_at', 'finished_at'])
     .where('id', '=', id)
     .executeTakeFirst();
   const questions = await trx
@@ -152,6 +169,8 @@ export const readRound = async (trx: Trx, id: string): Promise<RoundView> => {
     childId: round.child_id,
     skill: first.skill,
     level: first.level,
+    correction: round.correction,
+    tries: round.tries,
     startedAt: round.started_at.toISOString(),
     finishedAt: round.finished_at?.toISOString() ?? null,
     questions: questions.map((question) =>
@@ -160,11 +179,32 @@ export const readRound = async (trx: Trx, id: string): Promise<RoundView> => {
         attempts
           .filter(({ question_id }) => question_id === question.id)
           .map((attempt) => ({ ...attempt, answer: answerSchema.parse(attempt.answer) })),
+        round.tries,
       ),
     ),
     encounter: await encounterOf(trx, id),
   };
 };
+
+/**
+ * A round as the browser may see it. If it's corrected at the end, until then a question that was answered says so, and
+ * nothing about how it went.
+ */
+export const forPlayer = (round: RoundView): RoundView =>
+  round.correction === 'each' || round.finishedAt !== null
+    ? round
+    : {
+        ...round,
+        questions: round.questions.map(({ id, position, prompt, response, closed }) => ({
+          id,
+          position,
+          prompt,
+          response,
+          attempts: [],
+          solved: closed ? null : false,
+          closed,
+        })),
+      };
 
 /** Keeps an answer, graded, and returns its question's round. */
 export const answerQuestion = async (
@@ -173,9 +213,10 @@ export const answerQuestion = async (
   { answer, durationMs }: { answer: Answer; durationMs: number },
 ): Promise<string> => {
   const question = await trx
-    .selectFrom('app.questions')
-    .select(['family_id', 'child_id', 'round_id', 'response', 'solution'])
-    .where('id', '=', questionId)
+    .selectFrom('app.questions as q')
+    .innerJoin('app.rounds as r', 'r.id', 'q.round_id')
+    .select(['q.family_id', 'q.child_id', 'q.round_id', 'q.response', 'q.solution', 'r.tries'])
+    .where('q.id', '=', questionId)
     .executeTakeFirst();
   if (!question) {
     throw new Refusal('notFound');
@@ -199,7 +240,7 @@ export const answerQuestion = async (
     })
     .returning('number')
     .executeTakeFirstOrThrow();
-  if (number > triesFor(response)) {
+  if (number > triesFor(response, question.tries)) {
     throw new Refusal('conflict');
   }
   return question.round_id;
@@ -230,24 +271,39 @@ export const finishRound = async (
   owner: Owner & { school_year: number },
   skill: Skill,
 ): Promise<EncounterView> => {
+  const firstTry = round.questions.filter(
+    ({ solved, attempts }) => solved === true && attempts.length === 1,
+  ).length;
+  const played = await finishedRounds(trx, owner.child_id, skill.id);
   await trx
     .updateTable('app.rounds')
     .set({ finished_at: sql<Date>`now()` })
     .where('id', '=', round.id)
     .execute();
   const caught = await caughtBy(trx, owner.child_id);
+  const own = currentLevel(skill, owner.school_year, played);
+  const reached = currentLevel(skill, owner.school_year, [
+    ...played,
+    {
+      level: round.level,
+      questions: round.questions.length,
+      firstTry,
+    },
+  ]);
   const { number: species } = meetPokemon({
     skill,
     effort: effortOf({
       skill,
       level: round.level,
+      own,
       schoolYear: owner.school_year,
       perfect: await perfectRounds(trx, owner.child_id, round),
     }),
     caught,
     seed: randomUUID(),
   });
-  const isCaught = round.questions.every(({ solved }) => solved);
+  // More tries are there to learn: what catches it is getting everything right at first.
+  const isCaught = firstTry === round.questions.length;
   await trx
     .insertInto('app.encounters')
     .values({
@@ -263,6 +319,7 @@ export const finishRound = async (
   return {
     ...encounterView(species, isCaught),
     ...(here === before ? {} : { opened: { name: here.name, starters: here.starters } }),
+    ...(reached > own ? { levelUp: reached } : {}),
   };
 };
 
@@ -313,8 +370,9 @@ export const readHistory = async (
       startedAt: row.started_at.toISOString(),
       finishedAt: row.finished_at?.toISOString() ?? null,
       questions: Number(row.questions),
-      solved: Number(row.solved),
-      firstTry: Number(row.first_try),
+      // One that isn't over may not have been corrected.
+      solved: row.finished_at === null ? 0 : Number(row.solved),
+      firstTry: row.finished_at === null ? 0 : Number(row.first_try),
       encounter:
         row.species === null || row.caught === null ? null : encounterView(row.species, row.caught),
     })),

@@ -44,5 +44,6 @@ to be in, and a reason to try what's harder.
 - Region ids are kept with each starter: never renamed or reused.
 - Every region can be reached, so the images of all of them are downloaded when the app is built.
 - A new skill needs two types with some Pokémon in every region, and a mascot of the first; tests check it.
-- "The child's own level" is where their school year starts, until levels move with their answers (M4).
+- "The child's own level" starts where their school year does and moves with their rounds
+  ([ADR-0006](0006-correcting-and-levels.md)).
 - Names and types are data in the code; a new generation is new rows and a region.

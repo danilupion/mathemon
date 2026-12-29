@@ -5,16 +5,17 @@ import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { css, cx } from 'styled-system/css';
 
-import { getChild, getPokedex } from '@/data';
+import { getChild, getPokedex, getSkills } from '@/data';
 import { TEACHER } from '@/learn/teacher';
 import { caughtOf } from '@/pokedex/caught';
 import { GUIDE } from '@/pokedex/guide';
 import { PokemonImage } from '@/pokedex/PokemonImage';
 import { Starters } from '@/pokedex/Starters';
 import { Later, SkillTile, TopicTile } from '@/practice/Tiles';
-import { topicsFor } from '@/practice/topics';
+import { pinnedFor, type SkillToPlay, topicsFor } from '@/practice/topics';
 import { Ball } from '@/ui/Ball';
 import { Page } from '@/ui/Page';
+import { stack, subtitle } from '@/ui/styles';
 import { face, tile, tileName, tiles } from '@/ui/tiles';
 
 export const generateMetadata = async ({
@@ -46,7 +47,10 @@ const ChildPage = async ({ params }: PageProps<'/jugar/[child]'>) => {
   const t = await getTranslations('child');
   const caught = caughtOf(pokedex);
   const { here, next } = journeyOf(caught);
-  const topics = topicsFor(child.schoolYear);
+  const states = await getSkills(child.id);
+  const pinned = pinnedFor(child.schoolYear, states);
+  const isPinned = ({ skill }: SkillToPlay): boolean => states.get(skill.id)?.choice === 'pinned';
+  const topics = topicsFor(child.schoolYear, states);
   const now = topics.filter((topic) => topic.now.length > 0);
   const later = topics.filter((topic) => topic.now.length === 0);
   // With a single topic, as the youngest have, there's nothing to choose: its skills are here.
@@ -57,12 +61,28 @@ const ChildPage = async ({ params }: PageProps<'/jugar/[child]'>) => {
       back={{ href: '/', label: t('change') }}
       greeting={{ species: child.companion ?? GUIDE, text: t('choose') }}
     >
+      {pinned.length > 0 && (
+        <section className={stack()} aria-labelledby="pinned">
+          <h2 id="pinned" className={subtitle}>
+            {t('pinned')}
+          </h2>
+          <ul className={tiles}>
+            {pinned.map((each) => (
+              <SkillTile key={each.skill.id} {...each} child={child.id} caught={caught} />
+            ))}
+          </ul>
+        </section>
+      )}
       <ul className={tiles}>
         {only
-          ? only.now.map((each) => (
-              <SkillTile key={each.skill.id} {...each} child={child.id} caught={caught} />
-            ))
-          : now.map(({ topic }) => <TopicTile key={topic.id} topic={topic} child={child.id} />)}
+          ? only.now
+              .filter((each) => !isPinned(each))
+              .map((each) => (
+                <SkillTile key={each.skill.id} {...each} child={child.id} caught={caught} />
+              ))
+          : now.map(({ topic, now: skills }) => (
+              <TopicTile key={topic.id} topic={topic} now={skills} child={child.id} />
+            ))}
         <li className={cx(tile, css({ '--tone': 'token(colors.type.psychic)' }))}>
           <Link href={`/jugar/${child.id}/aprender`} data-face className={face}>
             <PokemonImage species={TEACHER} alt="" />
@@ -93,8 +113,8 @@ const ChildPage = async ({ params }: PageProps<'/jugar/[child]'>) => {
             {only?.later.map((each) => (
               <SkillTile key={each.skill.id} {...each} child={child.id} caught={caught} />
             ))}
-            {later.map(({ topic }) => (
-              <TopicTile key={topic.id} topic={topic} child={child.id} />
+            {later.map(({ topic, now: skills }) => (
+              <TopicTile key={topic.id} topic={topic} now={skills} child={child.id} />
             ))}
           </ul>
         </Later>

@@ -124,9 +124,28 @@ export const give = async (page: Page, answer: Answer): Promise<void> => {
       for (const item of answer.items) {
         await items.nth(item).click();
       }
-      return page.getByRole('button', { name: 'Comprobar' }).click();
+      return page.getByRole('button', { name: /^(Comprobar|Siguiente|Entregar)$/ }).click();
     }
   }
+};
+
+const childOf = (page: Page): string | undefined => new URL(page.url()).pathname.split('/')[2];
+
+/** From the next round on, each answer of the child whose page this is gets corrected as it's given. */
+export const correctAsTheyGo = async (page: Page, tries: number): Promise<void> => {
+  await query(`UPDATE app.children SET correction = 'each', tries = $2 WHERE id = $1`, [
+    childOf(page),
+    tries,
+  ]);
+};
+
+/** As if every round of the child whose page this is had ended a month ago, which the database never lets anyone say. */
+export const playedAMonthAgo = async (page: Page): Promise<void> => {
+  await query(
+    `WITH off AS (SELECT set_config('session_replication_role', 'replica', true))
+     UPDATE app.rounds SET finished_at = now() - interval '30 days' FROM off WHERE child_id = $1`,
+    [childOf(page)],
+  );
 };
 
 /** As if the child whose page this is had caught the first so many of Kanto. */
@@ -138,8 +157,17 @@ export const catchFirst = async (page: Page, count: number): Promise<void> => {
          RETURNING family_id, child_id, id)
      INSERT INTO app.encounters (family_id, child_id, round_id, species, caught)
        SELECT family_id, child_id, id, row_number() OVER (), true FROM played`,
-    [new URL(page.url()).pathname.split('/')[2], count],
+    [childOf(page), count],
   );
+};
+
+/** Answers a whole round from the exercise's own solutions, but for the first so many, which are wrong. */
+export const playRound = async (page: Page, wrong = 0): Promise<void> => {
+  for (let position = 1; position <= 10; position += 1) {
+    await expect(page.getByText(`Pregunta ${position} de 10`)).toBeAttached();
+    const right = await lookUp(page, position);
+    await give(page, position <= wrong ? { kind: 'number', text: '1' } : right);
+  }
 };
 
 /** Adds who plays, and chooses their first Pokémon: Bulbasaur. */

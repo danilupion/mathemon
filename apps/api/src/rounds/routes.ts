@@ -10,7 +10,14 @@ import type { SignedIn } from '../signed-in.js';
 import { findChild, idParams } from '../children/routes.js';
 import { createRateLimiter } from '../rate-limit.js';
 import { parse, Refusal } from '../refusal.js';
-import { answerQuestion, finishRound, readHistory, readRound, startRound } from './store.js';
+import {
+  answerQuestion,
+  finishRound,
+  forPlayer,
+  readHistory,
+  readRound,
+  startRound,
+} from './store.js';
 
 const historyQuery = z.strictObject({ before: z.uuid().optional() });
 
@@ -35,12 +42,15 @@ export const roundRoutes =
         }
         const owner = { family_id: child.family_id, child_id: child.id };
         void reply.code(201);
-        return readRound(trx, await startRound(trx, owner, skill, level));
+        const id = await startRound(trx, owner, skill, level, child);
+        return forPlayer(await readRound(trx, id));
       }),
     );
 
     scope.get('/rounds/:id', async (request, reply) =>
-      signedIn(request, reply, async (trx) => readRound(trx, parse(idParams, request.params).id)),
+      signedIn(request, reply, async (trx) =>
+        forPlayer(await readRound(trx, parse(idParams, request.params).id)),
+      ),
     );
 
     scope.post('/questions/:id/attempts', async (request, reply) =>
@@ -48,7 +58,8 @@ export const roundRoutes =
         const { id } = parse(idParams, request.params);
         const roundId = await answerQuestion(trx, id, parse(newAttemptSchema, request.body));
         const round = await readRound(trx, roundId);
-        const question = round.questions.find((candidate) => candidate.id === id);
+        const { questions } = forPlayer(round);
+        const question = questions.find((candidate) => candidate.id === id);
         const skill = SKILLS.get(round.skill);
         if (!question || !skill) {
           throw new Refusal('notFound');
@@ -60,7 +71,10 @@ export const roundRoutes =
         const child = await findChild(trx, round.childId);
         const { family_id, school_year } = child;
         const owner = { family_id, child_id: child.id, school_year };
-        return { question, encounter: await finishRound(trx, round, owner, skill) };
+        const encounter = await finishRound(trx, round, owner, skill);
+        return round.correction === 'end'
+          ? { question, encounter, corrected: round.questions }
+          : { question, encounter };
       }),
     );
 

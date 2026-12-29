@@ -154,3 +154,16 @@ export const addChild = async (
   schoolYear = 3,
 ): Promise<string> =>
   (await browser.send('POST', '/api/children', { nickname, schoolYear })).json<{ id: string }>().id;
+
+/** A child whose rounds are corrected question by question, with two tries at each unless told otherwise. */
+export const addChildCorrectedAsTheyGo = async (
+  browser: Browser,
+  nickname = 'Peque',
+  schoolYear = 3,
+  tries = 2,
+): Promise<string> => {
+  const child = await addChild(browser, nickname, schoolYear);
+  await browser.send('PUT', `/api/children/${child}/correction`, { correction: 'each' });
+  await browser.send('PUT', `/api/children/${child}/tries`, { tries });
+  return child;
+};

@@ -2,7 +2,7 @@ import type { DB } from '@mathemon/db/generated/db';
 import type { ChildView } from '@mathemon/domain/views';
 import type { FastifyInstance } from 'fastify';
 
-import { childSchema } from '@mathemon/domain/requests';
+import { childSchema, correctionSchema, triesSchema } from '@mathemon/domain/requests';
 import { sql, type Transaction } from 'kysely';
 import { z } from 'zod';
 
@@ -25,7 +25,7 @@ const ownFamily = async (trx: Transaction<DB>): Promise<string> => {
   return family.id;
 };
 
-const COLUMNS = ['id', 'nickname', 'school_year'] as const;
+const COLUMNS = ['id', 'nickname', 'school_year', 'correction', 'tries'] as const;
 
 /** The family's children, or one of them, each with the Pokémon that keeps them company. */
 const readChildren = async (trx: Transaction<DB>, id?: string): Promise<ChildView[]> =>
@@ -36,6 +36,8 @@ const readChildren = async (trx: Transaction<DB>, id?: string): Promise<ChildVie
         'c.id',
         'c.nickname',
         'c.school_year',
+        'c.correction',
+        'c.tries',
         'c.companion as chosen',
         eb
           .selectFrom('app.encounters as e')
@@ -55,6 +57,8 @@ const readChildren = async (trx: Transaction<DB>, id?: string): Promise<ChildVie
     nickname: row.nickname,
     schoolYear: row.school_year,
     companion: row.chosen ?? row.last_caught,
+    correction: row.correction,
+    tries: row.tries,
   }));
 
 const readChild = async (trx: Transaction<DB>, id: string): Promise<ChildView> => {
@@ -121,6 +125,24 @@ export const childRoutes =
           .set({ nickname, school_year: schoolYear })
           .where('id', '=', id)
           .execute();
+        return readChild(trx, id);
+      }),
+    );
+
+    scope.put('/children/:id/correction', async (request, reply) =>
+      signedIn(request, reply, async (trx) => {
+        const { id } = await findChild(trx, parse(idParams, request.params).id);
+        const { correction } = parse(correctionSchema, request.body);
+        await trx.updateTable('app.children').set({ correction }).where('id', '=', id).execute();
+        return readChild(trx, id);
+      }),
+    );
+
+    scope.put('/children/:id/tries', async (request, reply) =>
+      signedIn(request, reply, async (trx) => {
+        const { id } = await findChild(trx, parse(idParams, request.params).id);
+        const { tries } = parse(triesSchema, request.body);
+        await trx.updateTable('app.children').set({ tries }).where('id', '=', id).execute();
         return readChild(trx, id);
       }),
     );

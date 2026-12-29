@@ -13,6 +13,7 @@ import {
   solutionParts,
   solutionSchema,
 } from '../grading.js';
+import { mistakeName } from '../mistakes.js';
 import { compare, formatNumber, over, type Rational, rational, times } from '../numbers.js';
 import { createRound, ROUND_SIZE } from '../round.js';
 import { FIRST_YEAR, LAST_YEAR } from '../skills.js';
@@ -273,6 +274,14 @@ describe.each(levels)('$title', ({ level }) => {
         expect(formatNumber(value).length).toBeLessThanOrEqual(12);
         expect(value.d === 1 || ('decimals' in response && response.decimals)).toBe(true);
         expect(formatNumber(value)).not.toContain('/');
+      }
+    }
+  });
+
+  it('has a name for each of its mistakes, for the family', () => {
+    for (const { solution } of questions) {
+      for (const { id } of solution.mistakes) {
+        expect(mistakeName(id), id).toBeDefined();
       }
     }
   });

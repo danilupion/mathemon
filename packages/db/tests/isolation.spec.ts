@@ -13,6 +13,7 @@ import {
   newAccount,
   newPlayer,
   one,
+  PIN,
 } from './db.js';
 
 const TABLES = [
@@ -23,6 +24,7 @@ const TABLES = [
   'app.questions',
   'app.attempts',
   'app.encounters',
+  'app.skill_choices',
 ];
 
 describe('every table', () => {
@@ -41,6 +43,7 @@ describe('every table', () => {
       const ana = await newPlayer(client);
       await client.query(ANSWER, [ana.family, ana.child, ana.question, 'correct']);
       await client.query(MEET, [ana.family, ana.child, ana.round]);
+      await client.query(PIN, [ana.family, ana.child]);
       for (const table of TABLES) {
         expect(await count(client, table), table).toBe(1);
       }
@@ -91,6 +94,7 @@ describe('another family', () => {
       ).toBe('42501');
       expect(await errorCode(client, MEET, [ana.family, ana.child, ana.round])).toBe('42501');
       expect(await errorCode(client, CHOOSE, [ana.family, ana.child, 'kanto'])).toBe('42501');
+      expect(await errorCode(client, PIN, [ana.family, ana.child])).toBe('42501');
       // As Leo's own family, but on Ana's child, round or question.
       expect(await errorCode(client, ASK, [leo.family, ana.child, ana.round, 2])).toBe('23503');
       expect(await errorCode(client, ASK, [leo.family, leo.child, ana.round, 2])).toBe('23503');
@@ -99,6 +103,21 @@ describe('another family', () => {
       ).toBe('23503');
       expect(await errorCode(client, MEET, [leo.family, leo.child, ana.round])).toBe('23503');
       expect(await errorCode(client, CHOOSE, [leo.family, ana.child, 'kanto'])).toBe('23503');
+      expect(await errorCode(client, PIN, [leo.family, ana.child])).toBe('23503');
+    }));
+
+  it('keeps what it said of a skill, whoever tries to change it', async () =>
+    inRolledBackTransaction(async (client) => {
+      const ana = await newPlayer(client);
+      await client.query(PIN, [ana.family, ana.child]);
+      await newPlayer(client);
+      const change = await client.query(`UPDATE app.skill_choices SET choice = 'hidden'`);
+      const remove = await client.query('DELETE FROM app.skill_choices');
+      expect([change.rowCount, remove.rowCount]).toEqual([0, 0]);
+      await as(client, ana.user);
+      expect(await one(client, 'SELECT choice FROM app.skill_choices')).toEqual({
+        choice: 'pinned',
+      });
     }));
 
   it('keeps its children when someone else tries to change or delete them', async () =>
@@ -142,6 +161,7 @@ describe('a family', () => {
       await client.query(ANSWER, [ana.family, ana.child, ana.question, 'correct']);
       await client.query(MEET, [ana.family, ana.child, ana.round]);
       await client.query(CHOOSE, [ana.family, ana.child, 'kanto']);
+      await client.query(PIN, [ana.family, ana.child]);
       const leo = await newPlayer(client);
       await client.query('DELETE FROM app.children WHERE id = $1', [leo.child]);
       expect(await count(client, 'app.rounds')).toBe(0);

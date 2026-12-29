@@ -1,5 +1,7 @@
 import type { Block } from './content.js';
 import type { Answer, Response, SolutionShown, Verdict } from './grading.js';
+import type { Correction } from './round.js';
+import type { SkillChoice } from './skills.js';
 
 /** What the API answers and the app reads. */
 
@@ -9,6 +11,53 @@ export interface ChildView {
   readonly schoolYear: number;
   /** The number of the Pokémon that keeps them company: the one they chose or else the last they caught. */
   readonly companion: number | null;
+  readonly correction: Correction;
+  /** At each question, when it's corrected as they go. */
+  readonly tries: number;
+}
+
+/** Where a child is in a skill. */
+export interface SkillStateView {
+  readonly skill: string;
+  readonly level: number;
+  /** It was practised, and so long ago that it's worth going back to. */
+  readonly due: boolean;
+  readonly choice: SkillChoice | null;
+}
+
+/** How a skill has been going, for the family. */
+export interface SkillProgressView {
+  readonly skill: string;
+  readonly level: number;
+  /** Finished, ever. */
+  readonly rounds: number;
+  readonly lastAt: string;
+  /** Out of a hundred, right at first in the latest rounds; and in as many before them, if there were. */
+  readonly recent: number;
+  readonly before: number | null;
+}
+
+/** A question that was got wrong, with its right answer. */
+export interface MistakeExample {
+  readonly prompt: readonly Block[];
+  readonly response: Response;
+  readonly answer: Answer;
+  readonly solution: SolutionShown;
+}
+
+/** A mistake that keeps coming back. */
+export interface RepeatedMistake {
+  readonly skill: string;
+  readonly mistake: string;
+  readonly times: number;
+  /** The latest ones. */
+  readonly examples: readonly MistakeExample[];
+}
+
+/** The family's page about a child. */
+export interface ProgressView {
+  readonly skills: readonly SkillProgressView[];
+  readonly mistakes: readonly RepeatedMistake[];
 }
 
 export interface AttemptView {
@@ -27,9 +76,11 @@ export interface QuestionView {
   readonly prompt: readonly Block[];
   readonly response: Response;
   readonly attempts: readonly AttemptView[];
-  readonly solved: boolean;
+  /** Null while it can't be told: it's answered, and its round is corrected at the end. */
+  readonly solved: boolean | null;
+  /** It takes no more answers. */
   readonly closed: boolean;
-  /** Only once it's closed. */
+  /** Only once it's closed and can be told. */
   readonly solution?: SolutionView;
 }
 
@@ -40,6 +91,8 @@ export interface EncounterView {
   readonly caught: boolean;
   /** The region that catching it has just opened, and the three to choose from there. */
   readonly opened?: { readonly name: string; readonly starters: readonly number[] };
+  /** The level of the skill that the round has just raised the child to. */
+  readonly levelUp?: number;
 }
 
 export interface RoundView {
@@ -47,6 +100,9 @@ export interface RoundView {
   readonly childId: string;
   readonly skill: string;
   readonly level: number;
+  readonly correction: Correction;
+  /** The most that a question of it gives. */
+  readonly tries: number;
   readonly startedAt: string;
   readonly finishedAt: string | null;
   readonly questions: readonly QuestionView[];
@@ -57,6 +113,8 @@ export interface RoundView {
 export interface AnsweredView {
   readonly question: QuestionView;
   readonly encounter: EncounterView | null;
+  /** The whole round, corrected, when it's corrected at the end and this was it. */
+  readonly corrected?: readonly QuestionView[];
 }
 
 export interface RoundSummary {
@@ -66,8 +124,9 @@ export interface RoundSummary {
   readonly startedAt: string;
   readonly finishedAt: string | null;
   readonly questions: number;
+  /** None until it's finished. */
   readonly solved: number;
-  /** Solved without needing the second try. */
+  /** Solved without needing another try, which is what catches the Pokémon. */
   readonly firstTry: number;
   readonly encounter: EncounterView | null;
 }

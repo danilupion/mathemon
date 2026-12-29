@@ -7,7 +7,7 @@
 | M3 6th-year maths                    | done        |
 | Lobby, logo and icons                | done        |
 | A journey through the regions        | done        |
-| M4 Adapting, and the parent's view   | not started |
+| M4 Adapting, and the parent's view   | done        |
 | M5 Quests                            | not started |
 | M6 Other subjects, printable sheets  | not started |
 
@@ -53,8 +53,11 @@
 
 ## M4 Adapting, and the parent's view
 
-- A level per child and skill that moves with recent answers; reviews of older skills; topics pinned or hidden.
-- Progress by skill, and the mistakes that keep coming back.
+- Rounds are corrected at the end, with what failed explained there, or as they go: each family chooses for each child,
+  and whether they get more than one try ([ADR-0006](adr/0006-correcting-and-levels.md)).
+- A level per child and skill that moves with their latest rounds, and a reminder of what they haven't practised lately.
+- A page for the family about each child: how each skill goes, the mistakes that keep coming back, with examples, and
+  which skills come first or stay out of sight.
 
 ## M5 Quests
 

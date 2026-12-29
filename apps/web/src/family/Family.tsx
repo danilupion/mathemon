@@ -34,6 +34,7 @@ const RemoveChild = ({ child }: { child: ChildView }) => {
 
 const Child = ({ child }: { child: ChildView }) => {
   const t = useTranslations('family');
+  const progress = useTranslations('progress');
   return (
     <li className={cx(card, row, css({ justifyContent: 'space-between' }))}>
       <div>
@@ -41,6 +42,13 @@ const Child = ({ child }: { child: ChildView }) => {
         <p className={muted}>{yearName(child.schoolYear)}</p>
       </div>
       <div className={row}>
+        <Link
+          href={`/familia/${child.id}`}
+          aria-label={progress('title', { nickname: child.nickname })}
+          className={button()}
+        >
+          {progress('link')}
+        </Link>
         <Dialog
           open={t('edit')}
           title={t('editTitle', { nickname: child.nickname })}

@@ -47,6 +47,18 @@ CREATE SCHEMA private;
 ALTER SCHEMA private OWNER TO mathemon_owner;
 
 --
+-- Name: correction; Type: TYPE; Schema: app; Owner: mathemon_owner
+--
+
+CREATE TYPE app.correction AS ENUM (
+    'end',
+    'each'
+);
+
+
+ALTER TYPE app.correction OWNER TO mathemon_owner;
+
+--
 -- Name: round_kind; Type: TYPE; Schema: app; Owner: mathemon_owner
 --
 
@@ -57,6 +69,18 @@ CREATE TYPE app.round_kind AS ENUM (
 
 
 ALTER TYPE app.round_kind OWNER TO mathemon_owner;
+
+--
+-- Name: skill_choice; Type: TYPE; Schema: app; Owner: mathemon_owner
+--
+
+CREATE TYPE app.skill_choice AS ENUM (
+    'pinned',
+    'hidden'
+);
+
+
+ALTER TYPE app.skill_choice OWNER TO mathemon_owner;
 
 --
 -- Name: verdict; Type: TYPE; Schema: app; Owner: mathemon_owner
@@ -249,9 +273,12 @@ CREATE TABLE app.children (
     school_year smallint NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     companion smallint,
+    correction app.correction DEFAULT 'end'::app.correction NOT NULL,
+    tries smallint DEFAULT 1 NOT NULL,
     CONSTRAINT children_companion_check CHECK ((companion > 0)),
     CONSTRAINT children_nickname_check CHECK (((nickname = btrim(nickname)) AND ((length(nickname) >= 1) AND (length(nickname) <= 30)))),
-    CONSTRAINT children_school_year_check CHECK (((school_year >= 1) AND (school_year <= 10)))
+    CONSTRAINT children_school_year_check CHECK (((school_year >= 1) AND (school_year <= 10))),
+    CONSTRAINT children_tries_check CHECK (((tries >= 1) AND (tries <= 3)))
 );
 
 
@@ -346,11 +373,30 @@ CREATE TABLE app.rounds (
     child_id uuid NOT NULL,
     kind app.round_kind NOT NULL,
     started_at timestamp with time zone DEFAULT now() NOT NULL,
-    finished_at timestamp with time zone
+    finished_at timestamp with time zone,
+    correction app.correction DEFAULT 'each'::app.correction NOT NULL,
+    tries smallint DEFAULT 2 NOT NULL,
+    CONSTRAINT rounds_tries_check CHECK (((tries >= 1) AND (tries <= 3))),
+    CONSTRAINT rounds_tries_correction_check CHECK (((correction = 'each'::app.correction) OR (tries = 1)))
 );
 
 
 ALTER TABLE app.rounds OWNER TO mathemon_owner;
+
+--
+-- Name: skill_choices; Type: TABLE; Schema: app; Owner: mathemon_owner
+--
+
+CREATE TABLE app.skill_choices (
+    family_id uuid NOT NULL,
+    child_id uuid NOT NULL,
+    skill text NOT NULL,
+    choice app.skill_choice NOT NULL,
+    CONSTRAINT skill_choices_skill_check CHECK ((skill <> ''::text))
+);
+
+
+ALTER TABLE app.skill_choices OWNER TO mathemon_owner;
 
 --
 -- Name: accounts; Type: TABLE; Schema: auth; Owner: mathemon_owner
@@ -608,6 +654,14 @@ ALTER TABLE ONLY app.rounds
 
 
 --
+-- Name: skill_choices skill_choices_pkey; Type: CONSTRAINT; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY app.skill_choices
+    ADD CONSTRAINT skill_choices_pkey PRIMARY KEY (family_id, child_id, skill);
+
+
+--
 -- Name: accounts accounts_pkey; Type: CONSTRAINT; Schema: auth; Owner: mathemon_owner
 --
 
@@ -828,6 +882,14 @@ ALTER TABLE ONLY app.rounds
 
 
 --
+-- Name: skill_choices skill_choices_family_id_child_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY app.skill_choices
+    ADD CONSTRAINT skill_choices_family_id_child_id_fkey FOREIGN KEY (family_id, child_id) REFERENCES app.children(family_id, id) ON DELETE CASCADE;
+
+
+--
 -- Name: accounts accounts_user_id_fkey; Type: FK CONSTRAINT; Schema: auth; Owner: mathemon_owner
 --
 
@@ -923,6 +985,13 @@ CREATE POLICY own_family ON app.rounds TO mathemon_app USING ((family_id = ( SEL
 
 
 --
+-- Name: skill_choices own_family; Type: POLICY; Schema: app; Owner: mathemon_owner
+--
+
+CREATE POLICY own_family ON app.skill_choices TO mathemon_app USING ((family_id = ( SELECT private.my_family() AS my_family))) WITH CHECK ((family_id = ( SELECT private.my_family() AS my_family)));
+
+
+--
 -- Name: questions; Type: ROW SECURITY; Schema: app; Owner: mathemon_owner
 --
 
@@ -933,6 +1002,12 @@ ALTER TABLE app.questions ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE app.rounds ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: skill_choices; Type: ROW SECURITY; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE app.skill_choices ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: SCHEMA app; Type: ACL; Schema: -; Owner: mathemon_owner
@@ -963,11 +1038,27 @@ REVOKE USAGE ON SCHEMA public FROM PUBLIC;
 
 
 --
+-- Name: TYPE correction; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+REVOKE ALL ON TYPE app.correction FROM PUBLIC;
+GRANT ALL ON TYPE app.correction TO mathemon_app;
+
+
+--
 -- Name: TYPE round_kind; Type: ACL; Schema: app; Owner: mathemon_owner
 --
 
 REVOKE ALL ON TYPE app.round_kind FROM PUBLIC;
 GRANT ALL ON TYPE app.round_kind TO mathemon_app;
+
+
+--
+-- Name: TYPE skill_choice; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+REVOKE ALL ON TYPE app.skill_choice FROM PUBLIC;
+GRANT ALL ON TYPE app.skill_choice TO mathemon_app;
 
 
 --
@@ -1119,6 +1210,20 @@ GRANT INSERT(school_year),UPDATE(school_year) ON TABLE app.children TO mathemon_
 --
 
 GRANT UPDATE(companion) ON TABLE app.children TO mathemon_app;
+
+
+--
+-- Name: COLUMN children.correction; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT UPDATE(correction) ON TABLE app.children TO mathemon_app;
+
+
+--
+-- Name: COLUMN children.tries; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT UPDATE(tries) ON TABLE app.children TO mathemon_app;
 
 
 --
@@ -1308,6 +1413,34 @@ GRANT INSERT(kind) ON TABLE app.rounds TO mathemon_app;
 --
 
 GRANT UPDATE(finished_at) ON TABLE app.rounds TO mathemon_app;
+
+
+--
+-- Name: COLUMN rounds.correction; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT INSERT(correction) ON TABLE app.rounds TO mathemon_app;
+
+
+--
+-- Name: COLUMN rounds.tries; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT INSERT(tries) ON TABLE app.rounds TO mathemon_app;
+
+
+--
+-- Name: TABLE skill_choices; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT SELECT,INSERT,DELETE ON TABLE app.skill_choices TO mathemon_app;
+
+
+--
+-- Name: COLUMN skill_choices.choice; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT UPDATE(choice) ON TABLE app.skill_choices TO mathemon_app;
 
 
 --

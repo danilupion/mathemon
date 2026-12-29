@@ -11,6 +11,10 @@ export const LAST_YEAR = 10;
 export const yearName = (year: number): string =>
   year <= 6 ? `${year}.º de Primaria` : `${year - 6}.º de ESO`;
 
+/** What a family can say of a skill for a child: to the front, or out of sight. */
+export const SKILL_CHOICES = ['pinned', 'hidden'] as const;
+export type SkillChoice = (typeof SKILL_CHOICES)[number];
+
 /** One step of a skill. Levels go from easier to harder, and years never go down along them. */
 export interface Level {
   readonly name: string;

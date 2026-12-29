@@ -3,13 +3,12 @@ import type { Metadata } from 'next';
 import { SKILLS } from '@mathemon/domain/catalogue/index';
 import { solutionParts } from '@mathemon/domain/grading';
 import { exampleOf } from '@mathemon/domain/learn';
-import { startingLevel } from '@mathemon/domain/skills';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { css, cx } from 'styled-system/css';
 
-import { getChild } from '@/data';
+import { getChild, getSkills } from '@/data';
 import { Answered, Explanation } from '@/practice/Blocks';
 import { Parts } from '@/practice/Parts';
 import { StartRound } from '@/practice/StartRound';
@@ -42,7 +41,9 @@ const HowToPage = async ({ params, searchParams }: Props) => {
   const child = await getChild((await params).child);
   const search = await searchParams;
   const level =
-    numberIn(search.nivel, skill.levels.length) ?? startingLevel(skill, child.schoolYear) ?? 1;
+    numberIn(search.nivel, skill.levels.length) ??
+    (await getSkills(child.id)).get(skill.id)?.level ??
+    1;
   const number = numberIn(search.ejemplo, 9999) ?? 1;
   const { prompt, response, solution } = exampleOf(skill, level, number);
   const t = await getTranslations('learn');

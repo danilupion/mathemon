@@ -7,11 +7,28 @@ import { seededRng } from './random.js';
 /** How many questions a practice round asks. */
 export const ROUND_SIZE = 10;
 
-/** The most tries a question gives: after a wrong one the child reads the hint and tries once more. */
-export const MAX_TRIES = 2;
+/**
+ * When a round is corrected. `end`: all of it once it's over, and until then nobody is told anything. `each`: every
+ * question as it's answered. The family chooses for each child, and a round keeps the one it started with.
+ */
+export const CORRECTIONS = ['end', 'each'] as const;
+export type Correction = (typeof CORRECTIONS)[number];
 
-/** How many tries a question gives. A choice has one: its second would be picking what's left. */
-export const triesFor = ({ kind }: Response): number => (kind === 'choice' ? 1 : MAX_TRIES);
+/** The most tries a family can give a child at each question. It's one unless they say so. */
+export const MAX_TRIES = 3;
+
+/** The tries of a new round. One when it's corrected at the end: nobody is told that there's something to try again. */
+export const triesOfRound = ({
+  correction,
+  tries,
+}: {
+  correction: Correction;
+  tries: number;
+}): number => (correction === 'end' ? 1 : tries);
+
+/** How many of its round's tries a question gives. A choice has one: its second would be picking what's left. */
+export const triesFor = ({ kind }: Response, tries: number): number =>
+  kind === 'choice' ? 1 : tries;
 
 export interface QuestionState {
   readonly solved: boolean;

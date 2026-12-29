@@ -58,6 +58,11 @@ const Summary = async ({ round }: { round: RoundSummary }) => {
           {round.finishedAt === null
             ? t('unfinished')
             : t('result', { solved: round.solved, total: round.questions })}
+          {round.firstTry < round.solved && (
+            <span className={cx(muted, css({ display: 'block', fontSize: 'sm' }))}>
+              {t('firstTry', { count: round.firstTry })}
+            </span>
+          )}
         </span>
       </Link>
     </li>

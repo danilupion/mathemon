@@ -5,7 +5,11 @@
 
 import type { ColumnType } from 'kysely';
 
+export type AppCorrection = 'each' | 'end';
+
 export type AppRoundKind = 'practice' | 'quest';
+
+export type AppSkillChoice = 'hidden' | 'pinned';
 
 export type AppVerdict = 'almost' | 'correct' | 'incorrect';
 
@@ -43,11 +47,13 @@ export interface AppAttempts {
 
 export interface AppChildren {
   companion: number | null;
+  correction: Generated<AppCorrection>;
   created_at: Generated<Timestamp>;
   family_id: string;
   id: Generated<string>;
   nickname: string;
   school_year: number;
+  tries: Generated<number>;
 }
 
 export interface AppEncounters {
@@ -91,11 +97,20 @@ export interface AppQuestions {
 
 export interface AppRounds {
   child_id: string;
+  correction: Generated<AppCorrection>;
   family_id: string;
   finished_at: Timestamp | null;
   id: Generated<string>;
   kind: AppRoundKind;
   started_at: Generated<Timestamp>;
+  tries: Generated<number>;
+}
+
+export interface AppSkillChoices {
+  child_id: string;
+  choice: AppSkillChoice;
+  family_id: string;
+  skill: string;
 }
 
 export interface DB {
@@ -106,4 +121,5 @@ export interface DB {
   'app.family_members': AppFamilyMembers;
   'app.questions': AppQuestions;
   'app.rounds': AppRounds;
+  'app.skill_choices': AppSkillChoices;
 }

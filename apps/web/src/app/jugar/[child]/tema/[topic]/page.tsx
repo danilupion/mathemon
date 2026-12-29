@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { getChild, getPokedex } from '@/data';
+import { getChild, getPokedex, getSkills } from '@/data';
 import { caughtOf } from '@/pokedex/caught';
 import { Later, SkillTile } from '@/practice/Tiles';
 import { topicFor, type TopicToPlay } from '@/practice/topics';
@@ -15,7 +15,11 @@ type Props = PageProps<'/jugar/[child]/tema/[topic]'>;
 const read = async (params: Props['params']) => {
   const { child: id, topic } = await params;
   const child = await getChild(id);
-  const found: TopicToPlay | undefined = topicFor(topic, child.schoolYear);
+  const found: TopicToPlay | undefined = topicFor(
+    topic,
+    child.schoolYear,
+    await getSkills(child.id),
+  );
   if (!found) {
     notFound();
   }

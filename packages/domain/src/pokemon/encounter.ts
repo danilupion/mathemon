@@ -1,7 +1,7 @@
+import type { Skill } from '../skills.js';
 import type { PokemonType } from './species-rows.js';
 
 import { type Rng, seededRng } from '../random.js';
-import { type Skill, startingLevel } from '../skills.js';
 import { caughtFrom, isFrom, journeyOf, type Region, speciesFrom } from './regions.js';
 import { SPECIES, type Species } from './species.js';
 
@@ -52,23 +52,26 @@ export type Effort = 'easy' | 'own' | 'hard';
 const MASTERED = 3;
 
 /**
- * A level is a child's own from the one they start a skill at in their school year. One below it is easy, but only once
- * they've shown it is: whoever needs it goes just as far with it.
+ * Above the level the child is at, or beyond their school year, it's hard. Below it, it's easy, but only once they've
+ * shown it is: whoever needs it goes just as far with it.
  */
 export const effortOf = ({
   skill,
   level,
+  own,
   schoolYear,
   perfect,
 }: {
   skill: Skill;
   level: number;
+  /** The one they're at. */
+  own: number;
   schoolYear: number;
   /** Their rounds with every answer right at this level of the skill, or a higher one. */
   perfect: number;
 }): Effort => {
-  const own = startingLevel(skill, schoolYear);
-  if (own === undefined || level > own) {
+  const year = skill.levels[level - 1]?.year ?? schoolYear;
+  if (level > own || year > schoolYear) {
     return 'hard';
   }
   return level < own && perfect >= MASTERED ? 'easy' : 'own';

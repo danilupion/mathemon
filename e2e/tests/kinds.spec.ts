@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 import {
   addFirstChild,
+  correctAsTheyGo,
   expectAccessible,
   give,
   lookUp,
@@ -31,6 +32,7 @@ const LEVELS = [
 const begin = async (page: Page): Promise<void> => {
   await signUp(page);
   await addFirstChild(page, 'Peque', '6.º de Primaria');
+  await correctAsTheyGo(page, 2);
 };
 
 for (const [title, skill, level] of LEVELS) {

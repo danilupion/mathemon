@@ -13,11 +13,12 @@ import { button, card, stack, subtitle, title } from '@/ui/styles';
 
 import type { RoundNames } from './Round';
 
+import { Reviewed } from './Reviewed';
 import { StartRound } from './StartRound';
 
 /** What turned up at the end of a round, and where to go from there. */
 export const Encounter = ({
-  encounter: { species, name, caught, opened },
+  encounter: { species, name, caught, opened, levelUp },
   questions,
   round,
   names,
@@ -31,9 +32,13 @@ export const Encounter = ({
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   const total = questions.length;
-  const solved = questions.filter((question) => question.solved).length;
+  const failed = questions.filter((question) => question.solved !== true);
+  const atFirst = questions.filter(
+    ({ solved, attempts }) => solved === true && attempts.length === 1,
+  ).length;
+  const next = levelUp ?? (caught ? names.nextLevel : undefined);
   const choice = { child: round.childId, skill: round.skill };
-  return (
+  const met = (
     <div className={cx(card, stack(), css({ alignItems: 'center', textAlign: 'center' }))}>
       <Meadow
         className={css({
@@ -57,7 +62,12 @@ export const Encounter = ({
       <h1 ref={heading} tabIndex={-1} className={cx(title, css({ outline: 'none' }))}>
         {t(caught ? 'caught' : 'fled', { name })}
       </h1>
-      <p>{caught ? t('caughtText', { total }) : t('fledText', { solved, total })}</p>
+      <p>
+        {caught
+          ? t('caughtText', { total })
+          : t(round.tries > 1 ? 'fledTextFirst' : 'fledText', { solved: atFirst, total })}
+      </p>
+      {levelUp !== undefined && <p className={subtitle}>{t('levelUp', { level: levelUp })}</p>}
       {opened && (
         <section
           aria-labelledby="opened"
@@ -95,12 +105,20 @@ export const Encounter = ({
       <div
         className={css({ display: 'flex', flexWrap: 'wrap', gap: '3', justifyContent: 'center' })}
       >
-        <StartRound {...choice} level={round.level} look={opened ? 'outline' : 'solid'}>
+        <StartRound
+          {...choice}
+          level={round.level}
+          look={opened || levelUp !== undefined ? 'outline' : 'solid'}
+        >
           {t('again')}
         </StartRound>
-        {caught && names.nextLevel !== undefined && (
-          <StartRound {...choice} level={names.nextLevel} look="outline">
-            {t('harder', { level: names.nextLevel })}
+        {next !== undefined && (
+          <StartRound
+            {...choice}
+            level={next}
+            look={levelUp !== undefined && !opened ? 'solid' : 'outline'}
+          >
+            {t('harder', { level: next })}
           </StartRound>
         )}
       </div>
@@ -112,6 +130,24 @@ export const Encounter = ({
           {t('home')}
         </Link>
       </div>
+    </div>
+  );
+  if (round.correction === 'each' || failed.length === 0) {
+    return met;
+  }
+  return (
+    <div className={stack({ gap: 'lg' })}>
+      {met}
+      <section className={stack()} aria-labelledby="failed">
+        <h2 id="failed" className={subtitle}>
+          {t('toLearn')}
+        </h2>
+        <ol className={stack()}>
+          {failed.map((question) => (
+            <Reviewed key={question.id} question={question} tries={round.tries} isExplained />
+          ))}
+        </ol>
+      </section>
     </div>
   );
 };

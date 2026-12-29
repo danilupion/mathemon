@@ -2,8 +2,10 @@ import type {
   ChildView,
   HistoryPage,
   PokedexView,
+  ProgressView,
   RoundView,
   SessionView,
+  SkillStateView,
 } from '@mathemon/domain/views';
 
 import { headers } from 'next/headers';
@@ -73,6 +75,19 @@ export const getHistory = async (child: string, before?: string): Promise<Histor
   read(
     `/api/children/${segment(child)}/history${before === undefined ? '' : `?before=${segment(before)}`}`,
   );
+
+/** Where a child is in each skill, by its id. */
+export const getSkills = cache(
+  async (child: string): Promise<ReadonlyMap<string, SkillStateView>> =>
+    new Map(
+      (
+        await read<{ skills: SkillStateView[] }>(`/api/children/${segment(child)}/skills`)
+      ).skills.map((state) => [state.skill, state] as const),
+    ),
+);
+
+export const getProgress = async (child: string): Promise<ProgressView> =>
+  read(`/api/children/${segment(child)}/progress`);
 
 export const getPokedex = cache(async (child: string) =>
   read<PokedexView>(`/api/children/${segment(child)}/pokedex`),

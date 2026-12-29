@@ -12,10 +12,10 @@ import {
   rightAnswer as rightAnswerTo,
   solutionSchema,
 } from '@mathemon/domain/grading';
-import { MAX_TRIES, ROUND_SIZE } from '@mathemon/domain/round';
+import { ROUND_SIZE } from '@mathemon/domain/round';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { addChild, type Browser, createHarness } from './fixtures.js';
+import { addChild, addChildCorrectedAsTheyGo, type Browser, createHarness } from './fixtures.js';
 
 const harness = createHarness();
 afterAll(async () => harness.close());
@@ -62,7 +62,9 @@ describe('children', () => {
     const { children } = (await browser.send('GET', '/api/children')).json<{
       children: ChildView[];
     }>();
-    expect(children).toEqual([{ id, nickname: 'Mayor', schoolYear: 6, companion: null }]);
+    expect(children).toEqual([
+      { id, nickname: 'Mayor', schoolYear: 6, companion: null, correction: 'end', tries: 1 },
+    ]);
     expect((await browser.send('DELETE', `/api/children/${id}`)).statusCode).toBe(200);
     expect((await browser.send('GET', `/api/children/${id}`)).statusCode).toBe(404);
   });
@@ -92,6 +94,11 @@ describe('children', () => {
       await leo.send('DELETE', `/api/children/${child}`),
       await leo.send('GET', `/api/children/${child}/history`),
       await leo.send('GET', `/api/children/${child}/pokedex`),
+      await leo.send('GET', `/api/children/${child}/skills`),
+      await leo.send('GET', `/api/children/${child}/progress`),
+      await leo.send('PUT', `/api/children/${child}/correction`, { correction: 'each' }),
+      await leo.send('PUT', `/api/children/${child}/tries`, { tries: 3 }),
+      await leo.send('PUT', `/api/children/${child}/skills/addition`, { choice: 'hidden' }),
       await leo.send('GET', `/api/rounds/${round.id}`),
       await start(leo, child),
       await answer(leo, question, '1'),
@@ -101,10 +108,99 @@ describe('children', () => {
   });
 });
 
-describe('a round', () => {
+describe('a round corrected at the end', () => {
+  it('says nothing of how it goes until it is over, wherever it is asked', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser);
+    const round = (await start(browser, child)).json<RoundView>();
+    expect(round.correction).toBe('end');
+    const [failed, ...others] = round.questions as [QuestionView, ...QuestionView[]];
+    const wrong = await answer(browser, failed, '1');
+    const right = await answer(
+      browser,
+      others[0] as QuestionView,
+      await rightAnswer(others[0] as QuestionView),
+    );
+    // Right or wrong, the answers are the same but for the question itself.
+    for (const [response, asked] of [
+      [wrong, failed],
+      [right, others[0]],
+    ] as const) {
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toEqual({
+        question: { ...asked, attempts: [], solved: null, closed: true },
+        encounter: null,
+      });
+    }
+    // Nor does a second try at either say which was which.
+    for (const question of [failed, others[0] as QuestionView]) {
+      const again = await answer(browser, question, '7');
+      expect([again.statusCode, again.json()]).toEqual([409, { error: 'conflict' }]);
+    }
+    expect((await browser.send('GET', `/api/rounds/${round.id}`)).json()).toEqual({
+      ...round,
+      questions: round.questions.map((question, index) =>
+        index < 2 ? { ...question, solved: null, closed: true } : question,
+      ),
+    });
+    const { rounds } = (
+      await browser.send('GET', `/api/children/${child}/history`)
+    ).json<HistoryPage>();
+    expect(rounds).toMatchObject([{ finishedAt: null, solved: 0, firstTry: 0 }]);
+    expect((await browser.send('GET', `/api/children/${child}/progress`)).json()).toEqual({
+      skills: [],
+      mistakes: [],
+    });
+
+    // Then, all of it at once.
+    const last = (await play(browser, { ...round, questions: others.slice(1) })).at(-1);
+    expect(last?.encounter?.caught).toBe(false);
+    expect(last?.corrected?.map(({ solved }) => solved)).toEqual([
+      false,
+      ...others.map(() => true),
+    ]);
+    expect(last?.corrected?.every(({ solution }) => solution !== undefined)).toBe(true);
+    expect(last?.corrected?.[0]?.attempts).toMatchObject([
+      { answer: { kind: 'number', text: '1' }, verdict: 'incorrect' },
+    ]);
+    expect(JSON.stringify(last)).not.toMatch(/"mistakes"|"seed"/);
+  });
+
+  it('catches the Pokémon with every question right', async () => {
+    const browser = await harness.family();
+    const round = (await start(browser, await addChild(browser))).json<RoundView>();
+    const answered = await play(browser, round);
+    expect(answered.at(-1)?.encounter?.caught).toBe(true);
+    expect(answered.slice(0, -1).every(({ corrected }) => corrected === undefined)).toBe(true);
+  });
+
+  it('goes on as it started, whatever the family chooses meanwhile', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser);
+    const round = (await start(browser, child)).json<RoundView>();
+    await answer(browser, round.questions[0] as QuestionView, '1');
+    const chosen = await browser.send('PUT', `/api/children/${child}/correction`, {
+      correction: 'each',
+    });
+    expect(chosen.json()).toMatchObject({ id: child, correction: 'each' });
+    expect((await browser.send('GET', `/api/rounds/${round.id}`)).json()).toMatchObject({
+      correction: 'end',
+      questions: expect.arrayContaining([
+        expect.objectContaining({ solved: null, attempts: [] }),
+      ]) as unknown,
+    });
+    expect((await start(browser, child)).json()).toMatchObject({ correction: 'each' });
+    const madeUp = await browser.send('PUT', `/api/children/${child}/correction`, {
+      correction: 'never',
+    });
+    expect(madeUp.statusCode).toBe(400);
+  });
+});
+
+describe('a round corrected as it goes', () => {
   it('never gives away a solution before its question is closed', async () => {
     const browser = await harness.family();
-    const started = await start(browser, await addChild(browser));
+    const started = await start(browser, await addChildCorrectedAsTheyGo(browser));
     expect(started.statusCode).toBe(201);
     const round = started.json<RoundView>();
     expect(round.questions).toHaveLength(ROUND_SIZE);
@@ -123,7 +219,7 @@ describe('a round', () => {
 
     const second = (await answer(browser, question, '2')).json<AnsweredView>().question;
     expect(second).toMatchObject({ solved: false, closed: true });
-    expect(second.attempts).toHaveLength(MAX_TRIES);
+    expect(second.attempts).toHaveLength(2);
     expect(second.solution?.explanation.length).toBeGreaterThan(0);
     expect(second.solution).not.toHaveProperty('mistakes');
     // And that was the last try.
@@ -132,14 +228,14 @@ describe('a round', () => {
     const kept = await harness.query('SELECT 1 FROM app.attempts WHERE question_id = $1', [
       question.id,
     ]);
-    expect(kept).toHaveLength(MAX_TRIES);
+    expect(kept).toHaveLength(2);
   });
 
   it('says what went wrong when it knows', async () => {
     const browser = await harness.family();
     // Two digits, borrowing: every one can be got wrong by forgetting to.
     const round = (
-      await start(browser, await addChild(browser), 'subtraction', 3)
+      await start(browser, await addChildCorrectedAsTheyGo(browser), 'subtraction', 3)
     ).json<RoundView>();
     const question = round.questions[0] as QuestionView;
     const [row] = await harness.query<{ n: string; hint: string; id: string }>(
@@ -158,10 +254,8 @@ describe('a round', () => {
 
   it('catches a Pokémon when every question is solved, and keeps it all', async () => {
     const browser = await harness.family();
-    const child = await addChild(browser);
+    const child = await addChildCorrectedAsTheyGo(browser);
     const round = (await start(browser, child)).json<RoundView>();
-    // One needs its second try, which still counts.
-    await answer(browser, round.questions[0] as QuestionView, '1');
     const answered = await play(browser, round);
     expect(answered.slice(0, -1).every(({ encounter }) => encounter === null)).toBe(true);
     const encounter = answered.at(-1)?.encounter;
@@ -180,7 +274,7 @@ describe('a round', () => {
         finishedAt: expect.any(String) as string,
         questions: ROUND_SIZE,
         solved: ROUND_SIZE,
-        firstTry: ROUND_SIZE - 1,
+        firstTry: ROUND_SIZE,
         encounter,
       },
     ]);
@@ -197,9 +291,58 @@ describe('a round', () => {
     );
   });
 
+  it('has one try at each question unless the family gives more', async () => {
+    const browser = await harness.family();
+    const child = await addChildCorrectedAsTheyGo(browser, 'Peque', 3, 1);
+    const round = (await start(browser, child)).json<RoundView>();
+    expect(round.tries).toBe(1);
+    const question = round.questions[0] as QuestionView;
+    const answered = (await answer(browser, question, '1')).json<AnsweredView>().question;
+    expect(answered).toMatchObject({ solved: false, closed: true });
+    expect(answered.solution?.explanation.length).toBeGreaterThan(0);
+    expect((await answer(browser, question, await rightAnswer(question))).statusCode).toBe(409);
+    // Those of a round don't change once it has started.
+    await browser.send('PUT', `/api/children/${child}/tries`, { tries: 3 });
+    const next = round.questions[1] as QuestionView;
+    expect((await answer(browser, next, '1')).json<AnsweredView>().question.closed).toBe(true);
+    expect((await start(browser, child)).json()).toMatchObject({ tries: 3 });
+  });
+
+  it('gives as many tries as there are, and no other number of them', async () => {
+    const browser = await harness.family();
+    const child = await addChildCorrectedAsTheyGo(browser, 'Peque', 3, 3);
+    const question = (await start(browser, child)).json<RoundView>().questions[0] as QuestionView;
+    for (const closed of [false, false, true]) {
+      expect((await answer(browser, question, '1')).json<AnsweredView>().question.closed).toBe(
+        closed,
+      );
+    }
+    for (const tries of [0, 4, 1.5, '2', null]) {
+      const refused = await browser.send('PUT', `/api/children/${child}/tries`, { tries });
+      expect(refused.statusCode).toBe(400);
+    }
+    // Corrected at the end, there's nothing to try again.
+    await browser.send('PUT', `/api/children/${child}/correction`, { correction: 'end' });
+    expect((await start(browser, child)).json()).toMatchObject({ correction: 'end', tries: 1 });
+  });
+
+  it('lets it get away when one took another try, though it ends up solved', async () => {
+    const browser = await harness.family();
+    const child = await addChildCorrectedAsTheyGo(browser);
+    const round = (await start(browser, child)).json<RoundView>();
+    await answer(browser, round.questions[0] as QuestionView, '1');
+    const answered = await play(browser, round);
+    expect(answered.every(({ question }) => question.solved)).toBe(true);
+    expect(answered.at(-1)?.encounter?.caught).toBe(false);
+    const { rounds } = (
+      await browser.send('GET', `/api/children/${child}/history`)
+    ).json<HistoryPage>();
+    expect(rounds).toMatchObject([{ solved: ROUND_SIZE, firstTry: ROUND_SIZE - 1 }]);
+  });
+
   it('lets it get away when one was not solved', async () => {
     const browser = await harness.family();
-    const child = await addChild(browser);
+    const child = await addChildCorrectedAsTheyGo(browser);
     const round = (await start(browser, child, 'times-tables', 1)).json<RoundView>();
     const [failed, ...others] = round.questions as [QuestionView, ...QuestionView[]];
     await answer(browser, failed, '1');
@@ -214,7 +357,9 @@ describe('a round', () => {
 
   it('ends once, however its last two answers arrive', async () => {
     const browser = await harness.family();
-    const round = (await start(browser, await addChild(browser))).json<RoundView>();
+    const round = (
+      await start(browser, await addChildCorrectedAsTheyGo(browser))
+    ).json<RoundView>();
     await play(browser, { ...round, questions: round.questions.slice(0, -2) });
     const last = await Promise.all(
       round.questions
@@ -228,7 +373,7 @@ describe('a round', () => {
 
   it('is only of a skill and level there are, with an answer that can be read', async () => {
     const browser = await harness.family();
-    const child = await addChild(browser);
+    const child = await addChildCorrectedAsTheyGo(browser);
     expect((await start(browser, child, 'alchemy', 1)).statusCode).toBe(400);
     expect((await start(browser, child, 'addition', 99)).statusCode).toBe(400);
     const round = (await start(browser, child)).json<RoundView>();
@@ -248,7 +393,7 @@ describe('each kind of answer', () => {
     ['pairs', 'matching-decimals', 4],
   ])('plays a whole round: %s', async (_, skill, level) => {
     const browser = await harness.family();
-    const child = await addChild(browser, 'Peque', 6);
+    const child = await addChildCorrectedAsTheyGo(browser, 'Peque', 6);
     const round = (await start(browser, child, skill, level)).json<RoundView>();
     const answered = await play(browser, round);
     expect(answered.every(({ question }) => question.solved)).toBe(true);
@@ -258,7 +403,7 @@ describe('each kind of answer', () => {
 
   it('gives a choice one try', async () => {
     const browser = await harness.family();
-    const child = await addChild(browser, 'Peque', 6);
+    const child = await addChildCorrectedAsTheyGo(browser, 'Peque', 6);
     const round = (await start(browser, child, 'comparing-decimals', 3)).json<RoundView>();
     const question = round.questions[0] as QuestionView;
     const right = await rightAnswer(question);
@@ -271,7 +416,7 @@ describe('each kind of answer', () => {
 
   it('says when a fraction is right but not simplified, and gives another try', async () => {
     const browser = await harness.family();
-    const child = await addChild(browser, 'Peque', 6);
+    const child = await addChildCorrectedAsTheyGo(browser, 'Peque', 6);
     const round = (await start(browser, child, 'equivalent-fractions', 2)).json<RoundView>();
     const question = round.questions[0] as QuestionView;
     const right = await rightAnswer(question);
@@ -287,7 +432,7 @@ describe('each kind of answer', () => {
 
   it('refuses one of another kind, or that is not all there', async () => {
     const browser = await harness.family();
-    const child = await addChild(browser, 'Peque', 6);
+    const child = await addChildCorrectedAsTheyGo(browser, 'Peque', 6);
     const round = (await start(browser, child, 'lcm-gcd', 3)).json<RoundView>();
     const question = round.questions[0] as QuestionView;
     for (const given of [

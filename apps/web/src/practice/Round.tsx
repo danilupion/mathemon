@@ -46,7 +46,8 @@ const Progress = ({
               flex: '1',
               h: '3',
               borderRadius: 'full',
-              bg: closed ? (solved ? 'good' : 'retry') : 'line',
+              // Answered, but not corrected yet.
+              bg: closed ? (solved === null ? 'edge' : solved ? 'good' : 'retry') : 'line',
               outline: index === current ? '3px solid token(colors.action)' : undefined,
               outlineOffset: '2px',
             })}
@@ -116,7 +117,7 @@ export interface RoundNames {
   nextLevel: number | undefined;
 }
 
-/** A round being played: one question at a time, two tries each, and then what turns up. */
+/** A round being played: one question at a time, corrected as it goes or at the end, and then what turns up. */
 export const Round = ({ round, names }: { round: RoundView; names: RoundNames }) => {
   const t = useTranslations('round');
   const [questions, setQuestions] = useState(round.questions);
@@ -148,6 +149,13 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
       )
     );
   }
+
+  const isAtTheEnd = round.correction === 'end';
+  const goOn = (now: readonly QuestionView[]): void => {
+    setBox(0);
+    inputs.current = [];
+    setIndex(now.findIndex((each) => !each.closed));
+  };
 
   const { prompt, response } = question;
   const draft = drafts[question.id] ?? emptyDraft(response);
@@ -182,18 +190,19 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
       setError(answer.error);
       return;
     }
-    const { question: answered, encounter: met } = answer.body;
-    setQuestions(questions.map((each) => (each.id === answered.id ? answered : each)));
+    const { question: answered, encounter: met, corrected } = answer.body;
+    const now = corrected ?? questions.map((each) => (each.id === answered.id ? answered : each));
+    setQuestions(now);
     setEncounter(met);
+    // Nobody is told how it went until the end, so there's nothing to stop for.
+    if (isAtTheEnd) {
+      goOn(now);
+      return;
+    }
     // An order can be put right from where it is; what's written is written again.
     if (!answered.closed && response.kind !== 'place') {
       clear();
     }
-  };
-  const advance = (): void => {
-    setBox(0);
-    inputs.current = [];
-    setIndex(questions.findIndex((each) => !each.closed));
   };
   const type = (at: number, value: string): void =>
     write({ texts: draft.texts.map((each, index_) => (index_ === at ? value : each)) });
@@ -336,7 +345,12 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
           <ErrorNotice error={error} />
         </div>
         {closed ? (
-          <button ref={next} type="button" className={button({ size: 'lg' })} onClick={advance}>
+          <button
+            ref={next}
+            type="button"
+            className={button({ size: 'lg' })}
+            onClick={() => goOn(questions)}
+          >
             {encounter ? t('reveal') : t('next')}
           </button>
         ) : (
@@ -350,8 +364,15 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
             )}
             {/* Not `disabled`, which would also stop Enter from going on to the next box. */}
             <SubmitButton className={button({ size: 'lg' })} aria-disabled={!given || pending}>
-              {t('check')}
+              {isAtTheEnd
+                ? t(questions.filter((each) => !each.closed).length === 1 ? 'handIn' : 'next')
+                : t('check')}
             </SubmitButton>
+            {isAtTheEnd && (
+              <p className={cx(muted, css({ fontSize: 'sm', textAlign: 'center' }))}>
+                {t('atTheEnd')}
+              </p>
+            )}
             {inColumns && (
               <label
                 className={css({ display: 'flex', gap: '3', alignItems: 'center', minH: '12' })}

@@ -92,6 +92,9 @@ export const MEET = `INSERT INTO app.encounters (family_id, child_id, round_id, 
 export const CHOOSE = `INSERT INTO app.encounters (family_id, child_id, starter_of, species, caught)
   VALUES ($1, $2, $3, 1, true)`;
 
+export const PIN = `INSERT INTO app.skill_choices (family_id, child_id, skill, choice)
+  VALUES ($1, $2, 'addition', 'pinned')`;
+
 /** A new account with its family, a child, and a round with one question; the transaction is left acting for it. */
 export const newPlayer = async (client: pg.Client, nickname = 'Peque'): Promise<Player> => {
   const user = await newAccount(client);

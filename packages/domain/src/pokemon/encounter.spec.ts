@@ -176,24 +176,26 @@ describe('the homes', () => {
 });
 
 describe('how hard a level is', () => {
-  const effort = (level: number, schoolYear: number, perfect = 0) =>
-    effortOf({ skill: skillOf('addition'), level, schoolYear, perfect });
+  const effort = (level: number, own: number, perfect = 0) =>
+    effortOf({ skill: skillOf('addition'), level, own, schoolYear: 2, perfect });
 
-  it('is for each child, from the one they start at', () => {
-    // In second year, additions start at the fourth level.
-    expect(effort(4, 2)).toBe('own');
-    expect(effort(5, 2)).toBe('hard');
-    expect(effort(5, 4)).toBe('own');
-    expect(effortOf({ skill: skillOf('lcm-gcd'), level: 1, schoolYear: 2, perfect: 0 })).toBe(
-      'hard',
-    );
+  it('is for each child, from the one they are at', () => {
+    expect(effort(4, 4)).toBe('own');
+    expect(effort(5, 4)).toBe('hard');
+    expect(effort(3, 3)).toBe('own');
+    expect(effort(4, 3)).toBe('hard');
   });
 
-  it('is easy below that only after three perfect rounds', () => {
-    expect(effort(1, 2)).toBe('own');
-    expect(effort(1, 2, 2)).toBe('own');
-    expect(effort(1, 2, 3)).toBe('easy');
-    expect(effort(4, 2, 30)).toBe('own');
+  it('is hard beyond their school year, even at their own', () => {
+    const last = skillOf('addition').levels.length;
+    expect(effort(last, last)).toBe('hard');
+  });
+
+  it('is easy below theirs only after three perfect rounds', () => {
+    expect(effort(1, 4)).toBe('own');
+    expect(effort(1, 4, 2)).toBe('own');
+    expect(effort(1, 4, 3)).toBe('easy');
+    expect(effort(4, 4, 30)).toBe('own');
   });
 });
 

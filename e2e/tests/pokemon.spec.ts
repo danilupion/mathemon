@@ -4,20 +4,15 @@ import {
   addFirstChild,
   catchFirst,
   expectAccessible,
-  give,
-  lookUp,
+  playRound,
   signUp,
   startSkill,
   test,
 } from './helpers.ts';
 
-const playPerfectly = async (page: Page): Promise<void> => {
-  for (let position = 1; position <= 10; position += 1) {
-    await expect(page.getByText(`Pregunta ${position} de 10`)).toBeAttached();
-    await give(page, await lookUp(page, position));
-    await expect(page.getByText('¡Bien!')).toBeVisible();
-    await page.keyboard.press('Enter');
-  }
+const catchOne = async (page: Page): Promise<void> => {
+  await startSkill(page, 'Sumas');
+  await playRound(page);
   await expect(page.getByRole('heading', { name: /^¡Has atrapado a / })).toBeVisible();
 };
 
@@ -44,8 +39,7 @@ test('a child starts with one of three, and chooses who keeps them company', asy
   await expect(page.getByRole('listitem').filter({ hasText: 'Sumas' })).toContainText(
     'plantabicho24 por atrapar',
   );
-  await startSkill(page, 'Sumas');
-  await playPerfectly(page);
+  await catchOne(page);
   await page.getByRole('link', { name: 'Elegir otra cosa' }).click();
   await expect(companion).toHaveAttribute('src', '/pokemon/4.webp');
 
@@ -71,8 +65,7 @@ test('a third of a region opens the next one', async ({ page }) => {
   await catchFirst(page, 50);
   await page.reload();
   await expect(page.getByText('Te falta 1 de Kanto para ir a Johto')).toBeVisible();
-  await startSkill(page, 'Sumas');
-  await playPerfectly(page);
+  await catchOne(page);
   await expect(page.getByRole('heading', { name: '¡Se abre Johto!' })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('link', { name: 'Elegir a uno' }).click();
