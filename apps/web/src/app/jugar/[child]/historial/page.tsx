@@ -1,7 +1,6 @@
 import type { RoundSummary } from '@mathemon/domain/views';
 import type { Metadata } from 'next';
 
-import { speciesOf } from '@mathemon/domain/pokemon/species';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { css, cx } from 'styled-system/css';
@@ -21,7 +20,7 @@ const Summary = async ({ round }: { round: RoundSummary }) => {
   const format = await getFormatter();
   const names = namesOf(round);
   const { encounter } = round;
-  const name = encounter ? (speciesOf(encounter.species)?.name ?? '') : '';
+  const name = encounter ? encounter.name : '';
   return (
     <li>
       <Link

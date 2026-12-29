@@ -2,7 +2,6 @@
 
 import type { EncounterView, QuestionView, RoundView } from '@mathemon/domain/views';
 
-import { speciesOf } from '@mathemon/domain/pokemon/species';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
@@ -17,7 +16,7 @@ import { StartRound } from './StartRound';
 
 /** What turned up at the end of a round, and where to go from there. */
 export const Encounter = ({
-  encounter: { species, caught },
+  encounter: { species, name, caught },
   questions,
   round,
   names,
@@ -30,7 +29,6 @@ export const Encounter = ({
   const t = useTranslations('round');
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
-  const name = speciesOf(species)?.name ?? '';
   const total = questions.length;
   const solved = questions.filter((question) => question.solved).length;
   const choice = { child: round.childId, skill: round.skill };

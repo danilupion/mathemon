@@ -10,6 +10,7 @@ import { css } from 'styled-system/css';
 import { ErrorNotice } from '@/ui/ErrorNotice';
 import { NarrowPage } from '@/ui/Page';
 import { button, link, muted, stack } from '@/ui/styles';
+import { SubmitButton } from '@/ui/SubmitButton';
 
 import { postAuth, useSubmit } from './useSubmit';
 
@@ -29,9 +30,9 @@ export const Form = ({
   <form className={stack()} {...form}>
     {children}
     <ErrorNotice error={error} />
-    <button type="submit" className={button({ look })} disabled={pending}>
+    <SubmitButton className={button({ look })} disabled={pending}>
       {submit}
-    </button>
+    </SubmitButton>
   </form>
 );
 
@@ -72,10 +73,10 @@ export const GoogleForm = ({
     <form className={stack()} onSubmit={form.onSubmit}>
       <ErrorNotice error={form.error ?? (form.pending ? undefined : error)} />
       {children}
-      <button type="submit" className={button({ look: 'google' })} disabled={form.pending}>
+      <SubmitButton className={button({ look: 'google' })} disabled={form.pending}>
         <GoogleLogo />
         {t('google')}
-      </button>
+      </SubmitButton>
     </form>
   );
 };

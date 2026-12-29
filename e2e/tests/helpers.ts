@@ -1,4 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
+import { type Answer, rightAnswer, solutionSchema } from '@mathemon/domain/grading';
 import { test as base, expect, type Page } from '@playwright/test';
 import { randomInt, randomUUID } from 'node:crypto';
 import pg from 'pg';
@@ -42,16 +43,71 @@ export const signUp = async (page: Page, email = newEmail()): Promise<string> =>
   return email;
 };
 
-/** As if they had signed in an hour ago, which no test can wait for. */
-export const signedInAnHourAgo = async (email: string): Promise<void> => {
+const query = async <Row extends pg.QueryResultRow>(
+  text: string,
+  values: readonly unknown[],
+): Promise<Row[]> => {
   const client = new pg.Client({ connectionString: urls().superuserHere });
   await client.connect();
-  await client.query(
+  const { rows } = await client.query<Row>(text, [...values]);
+  await client.end();
+  return rows;
+};
+
+/** As if they had signed in an hour ago, which no test can wait for. */
+export const signedInAnHourAgo = async (email: string): Promise<void> => {
+  await query(
     `UPDATE auth.sessions s SET created_at = now() - interval '1 hour'
        FROM auth.users u WHERE u.id = s.user_id AND u.email = $1`,
     [email],
   );
-  await client.end();
+};
+
+/** Starts a round of a skill at a level, whatever its school year. */
+export const startLevel = async (page: Page, skill: string, level: number): Promise<void> => {
+  const card = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: skill, exact: true }) });
+  await card.getByText('Elegir otro nivel').click();
+  await card.getByRole('button', { name: `Empezar el nivel ${level}:` }).click();
+  await expect(page.getByText('Pregunta 1 de 10')).toBeAttached();
+};
+
+/** What to answer to a question of the round on the page, which only the database knows. */
+export const lookUp = async (page: Page, position: number): Promise<Answer> => {
+  const [row] = await query<{ solution: unknown }>(
+    'SELECT solution FROM app.questions WHERE round_id = $1 AND position = $2',
+    [new URL(page.url()).pathname.split('/').at(-1), position],
+  );
+  return rightAnswer(solutionSchema.parse(row?.solution));
+};
+
+/** Writes, chooses or places an answer, and sends it. What's written goes from box to box with Enter. */
+export const give = async (page: Page, answer: Answer): Promise<void> => {
+  const write = async (texts: readonly string[]): Promise<void> => {
+    for (const text of texts) {
+      await page.keyboard.type(text);
+      await page.keyboard.press('Enter');
+    }
+  };
+  switch (answer.kind) {
+    case 'number':
+      return write([answer.text]);
+    case 'fraction':
+      return write([answer.whole, answer.n, answer.d].filter((text) => text !== undefined));
+    case 'numbers':
+      return write(answer.texts);
+    case 'choice':
+      await page.getByRole('radio').nth(answer.option).check();
+      return page.keyboard.press('Enter');
+    case 'place': {
+      const items = page.getByRole('group').getByRole('button').and(page.locator(':not(li *)'));
+      for (const item of answer.items) {
+        await items.nth(item).click();
+      }
+      return page.getByRole('button', { name: 'Comprobar' }).click();
+    }
+  }
 };
 
 export const addFirstChild = async (page: Page, nickname: string, year: string): Promise<void> => {

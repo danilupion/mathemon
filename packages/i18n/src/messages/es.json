@@ -7,8 +7,7 @@
     "signIn": "Entrar",
     "privacy": "Privacidad",
     "trademark": "Pokémon y los nombres de sus personajes son marcas de Nintendo, Creatures Inc. y GAME FREAK inc. Mathemon no tiene relación con ellas.",
-    "skip": "Ir al contenido",
-    "back": "Volver"
+    "skip": "Ir al contenido"
   },
   "landing": {
     "title": "Practica lo del cole y atrapa Pokémon",
@@ -21,7 +20,7 @@
     "hintsTitle": "Explica los fallos",
     "hints": "Si se te olvida una llevada, te lo dice y puedes probar otra vez.",
     "yearsTitle": "Para cada curso",
-    "years": "Sumas, restas, tablas, multiplicaciones y divisiones, de 1.º a 6.º de Primaria."
+    "years": "De las primeras sumas de 1.º de Primaria a las fracciones, los decimales y el m.c.m. de 6.º."
   },
   "auth": {
     "google": "Continuar con Google",
@@ -92,7 +91,16 @@
     "rightSecond": "¡Ahora sí!",
     "wrong": "No es {answer}. Prueba otra vez.",
     "wrongLast": "No es {answer}. Se hace así:",
-    "solution": "La respuesta es {answer}",
+    "almost": "¡Casi! Prueba otra vez.",
+    "almostLast": "¡Casi! Se hace así:",
+    "notSo": "Así no es. Prueba otra vez.",
+    "notSoLast": "Así no es. Se hace así:",
+    "solution": "La respuesta es",
+    "wholePart": "Parte entera",
+    "numerator": "Numerador",
+    "denominator": "Denominador",
+    "emptySlot": "vacío",
+    "signs": { "less": "menor que", "greater": "mayor que", "equal": "igual que" },
     "next": "Siguiente",
     "reveal": "¡Algo se mueve en la hierba!",
     "leave": "Dejarlo para luego",
@@ -112,7 +120,6 @@
     "firstTry": "A la primera",
     "secondTry": "A la segunda",
     "notSolved": "Sin acertar",
-    "notAnswered": "Sin contestar",
     "how": "Cómo se hace"
   },
   "history": {
@@ -122,15 +129,16 @@
     "older": "Ver anteriores",
     "newest": "Volver a las últimas",
     "unfinished": "Sin terminar",
-    "continue": "Seguir",
     "caught": "Atrapado: {name}",
     "fled": "Escapado: {name}"
   },
   "pokedex": {
     "title": "Pokédex",
     "stats": "{caught, plural, one {# atrapado} other {# atrapados}} y {seen, plural, one {# visto} other {# vistos}}, de {total}",
+    "regions": "Regiones",
+    "regionYear": "Los de {name} aparecen con ejercicios de {year} en adelante.",
+    "families": "Las evoluciones aparecen cuando ya tienes al anterior.",
     "unknown": "Desconocido",
-    "seen": "{name}, visto",
     "caughtTimes": "{count, plural, one {Atrapado} other {Atrapado # veces}}",
     "seenLabel": "Visto"
   },

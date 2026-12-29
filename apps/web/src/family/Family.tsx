@@ -14,6 +14,7 @@ import { postAuth, useSubmit } from '@/auth/useSubmit';
 import { Dialog } from '@/ui/Dialog';
 import { ErrorNotice } from '@/ui/ErrorNotice';
 import { button, card, muted, row, stack, subtitle } from '@/ui/styles';
+import { SubmitButton } from '@/ui/SubmitButton';
 
 import { ChildForm } from './ChildForm';
 
@@ -74,9 +75,7 @@ const Account = ({ email }: { email: string }) => {
         <p>{t('signedInAs', { email })}</p>
         <div className={row}>
           <form onSubmit={signOut.onSubmit}>
-            <button type="submit" className={button({ look: 'outline' })}>
-              {t('signOut')}
-            </button>
+            <SubmitButton className={button({ look: 'outline' })}>{t('signOut')}</SubmitButton>
           </form>
           <Link href="/familia/borrar" className={button({ look: 'quiet' })}>
             {t('deleteAccount')}

@@ -79,7 +79,9 @@ describe('subtraction', () => {
     for (const digits of [2, 3, 5]) {
       const borrowing = many(subtraction({ digits, borrowing: true }));
       expect(borrowing.every((question) => someColumn(question, borrows))).toBe(true);
-      expect(borrowing.every((question) => question.solution.value.n > 0)).toBe(true);
+      expect(
+        borrowing.every(({ solution }) => solution.kind === 'number' && solution.value.n > 0),
+      ).toBe(true);
       expect(
         many(subtraction({ digits, borrowing: false })).some((question) =>
           someColumn(question, borrows),
@@ -128,7 +130,7 @@ describe('division', () => {
     const question = find(division({ divisor: 1, quotient: 3 }), '618:6');
     expect(steps(question)).toEqual([
       '6 entre 6 cabe a 1 y sobran 0.',
-      'Bajo el 1: 1 entre 6 cabe a 0 y sobran 1.',
+      'Bajo el 1: 1 entre 6 cabe a 0 y sobra 1.',
       'Bajo el 8: 18 entre 6 cabe a 3 y sobran 0.',
       '6 × 103 = 618, así que 618 : 6 = 103.',
     ]);

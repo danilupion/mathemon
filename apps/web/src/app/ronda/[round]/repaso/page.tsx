@@ -1,15 +1,15 @@
 import type { QuestionView } from '@mathemon/domain/views';
 import type { Metadata } from 'next';
 
-import { plainText } from '@mathemon/domain/content';
-import { formatNumber } from '@mathemon/domain/numbers';
+import { answerParts, solutionParts } from '@mathemon/domain/grading';
 import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { css, cx } from 'styled-system/css';
 
 import { getRound } from '@/data';
-import { Explanation } from '@/practice/Blocks';
+import { Answered, Explanation } from '@/practice/Blocks';
 import { namesOf } from '@/practice/names';
+import { Parts } from '@/practice/Parts';
 import { StartRound } from '@/practice/StartRound';
 import { Page } from '@/ui/Page';
 import { card, muted, stack } from '@/ui/styles';
@@ -20,7 +20,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({
 
 const Reviewed = async ({ question }: { question: QuestionView }) => {
   const t = await getTranslations('review');
-  const { attempts, solved, solution, prompt } = question;
+  const { attempts, solved, solution, prompt, response } = question;
   const result = solved ? (attempts.length === 1 ? 'firstTry' : 'secondTry') : 'notSolved';
   return (
     <li className={cx(card, stack({ gap: 'sm' }))}>
@@ -32,16 +32,10 @@ const Reviewed = async ({ question }: { question: QuestionView }) => {
           gap: '2',
         })}
       >
-        <p
-          className={css({
-            fontSize: '2xl',
-            fontWeight: 'bold',
-            fontVariantNumeric: 'tabular-nums',
-          })}
-        >
-          {plainText(prompt)}
-          {solution && ` = ${formatNumber(solution.value)}`}
-        </p>
+        <Answered
+          blocks={prompt}
+          answer={solution && <Parts parts={solutionParts(response, solution)} />}
+        />
         <p className={css({ fontWeight: 'bold', color: solved ? 'good' : 'retry' })}>{t(result)}</p>
       </div>
       {attempts
@@ -50,7 +44,11 @@ const Reviewed = async ({ question }: { question: QuestionView }) => {
           // Tries never move, and two can be the same.
           // eslint-disable-next-line react/no-array-index-key
           <p key={index}>
-            <span className={muted}>{t('yours')}:</span> <s>{answer.text}</s> {hint}
+            <span className={muted}>{t('yours')}:</span>{' '}
+            <s>
+              <Parts parts={answerParts(response, answer)} />
+            </s>{' '}
+            {hint}
           </p>
         ))}
       {solution && (

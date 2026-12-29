@@ -7,6 +7,11 @@ import type {
   RoundView,
 } from '@mathemon/domain/views';
 
+import {
+  type Answer,
+  rightAnswer as rightAnswerTo,
+  solutionSchema,
+} from '@mathemon/domain/grading';
 import { MAX_TRIES, ROUND_SIZE } from '@mathemon/domain/round';
 import { afterAll, describe, expect, it } from 'vitest';
 
@@ -18,19 +23,20 @@ afterAll(async () => harness.close());
 const start = async (browser: Browser, child: string, skill = 'addition', level = 4) =>
   browser.send('POST', `/api/children/${child}/rounds`, { skill, level });
 
-const answer = async (browser: Browser, question: QuestionView, text: string) =>
+/** Sends an answer: a text is a number, as it's typed. */
+const answer = async (browser: Browser, question: QuestionView, given: Answer | string) =>
   browser.send('POST', `/api/questions/${question.id}/attempts`, {
-    answer: { kind: 'number', text },
+    answer: typeof given === 'string' ? { kind: 'number', text: given } : given,
     durationMs: 1500,
   });
 
 /** The right answer, which the browser never sees: straight from the database. */
-const rightAnswer = async (question: QuestionView): Promise<string> => {
-  const [row] = await harness.query<{ n: string }>(
-    `SELECT solution -> 'value' ->> 'n' AS n FROM app.questions WHERE id = $1`,
+const rightAnswer = async (question: QuestionView): Promise<Answer> => {
+  const [row] = await harness.query<{ solution: unknown }>(
+    'SELECT solution FROM app.questions WHERE id = $1',
     [question.id],
   );
-  return row?.n ?? '';
+  return rightAnswerTo(solutionSchema.parse(row?.solution));
 };
 
 const play = async (browser: Browser, round: RoundView): Promise<AnsweredView[]> => {
@@ -229,6 +235,88 @@ describe('a round', () => {
     expect((await answer(browser, round.questions[0] as QuestionView, 'doce')).statusCode).toBe(
       400,
     );
+  });
+});
+
+describe('each kind of answer', () => {
+  it.each([
+    ['a fraction', 'fraction-operations', 2],
+    ['a mixed number', 'mixed-numbers', 2],
+    ['several numbers', 'lcm-gcd', 3],
+    ['a choice', 'comparing-decimals', 1],
+    ['an order', 'comparing-fractions', 4],
+    ['pairs', 'matching-decimals', 4],
+  ])('plays a whole round: %s', async (_, skill, level) => {
+    const browser = await harness.family();
+    const child = await addChild(browser, 'Peque', 6);
+    const round = (await start(browser, child, skill, level)).json<RoundView>();
+    const answered = await play(browser, round);
+    expect(answered.every(({ question }) => question.solved)).toBe(true);
+    expect(answered.at(-1)?.encounter).toMatchObject({ caught: true });
+    expect(answered.at(-1)?.encounter?.name).not.toBe('');
+  });
+
+  it('gives a choice one try', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser, 'Peque', 6);
+    const round = (await start(browser, child, 'comparing-decimals', 3)).json<RoundView>();
+    const question = round.questions[0] as QuestionView;
+    const right = await rightAnswer(question);
+    const wrong: Answer = { kind: 'choice', option: 'option' in right ? 1 - right.option : 0 };
+    const answered = (await answer(browser, question, wrong)).json<AnsweredView>().question;
+    expect(answered).toMatchObject({ solved: false, closed: true });
+    expect(answered.solution).toMatchObject({ kind: 'choice' });
+    expect((await answer(browser, question, right)).statusCode).toBe(409);
+  });
+
+  it('says when a fraction is right but not simplified, and gives another try', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser, 'Peque', 6);
+    const round = (await start(browser, child, 'equivalent-fractions', 2)).json<RoundView>();
+    const question = round.questions[0] as QuestionView;
+    const right = await rightAnswer(question);
+    if (right.kind !== 'fraction') {
+      throw new Error(right.kind);
+    }
+    const doubled = { ...right, n: String(2 * Number(right.n)), d: String(2 * Number(right.d)) };
+    const answered = (await answer(browser, question, doubled)).json<AnsweredView>().question;
+    expect(answered).toMatchObject({ solved: false, closed: false });
+    expect(answered.attempts[0]).toMatchObject({ verdict: 'almost' });
+    expect(answered.attempts[0]?.hint).toContain('simplificar');
+  });
+
+  it('refuses one of another kind, or that is not all there', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser, 'Peque', 6);
+    const round = (await start(browser, child, 'lcm-gcd', 3)).json<RoundView>();
+    const question = round.questions[0] as QuestionView;
+    for (const given of [
+      '12',
+      { kind: 'numbers', texts: ['12'] },
+      { kind: 'numbers', texts: ['12', 'tres'] },
+      { kind: 'choice', option: 0 },
+    ] as const) {
+      expect((await answer(browser, question, given as Answer)).statusCode).toBe(400);
+    }
+    const kept = await harness.query('SELECT 1 FROM app.attempts WHERE question_id = $1', [
+      question.id,
+    ]);
+    expect(kept).toHaveLength(0);
+  });
+});
+
+describe('the Pokémon', () => {
+  it('come from the regions of the school year of the exercise', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser, 'Peque', 1);
+    const met: number[] = [];
+    for (let index = 0; index < 5; index += 1) {
+      const round = (await start(browser, child, 'addition', 1)).json<RoundView>();
+      met.push((await play(browser, round)).at(-1)?.encounter?.species ?? 0);
+    }
+    expect(met.every((species) => species >= 1 && species <= 151)).toBe(true);
+    // None twice while there are others to meet.
+    expect(new Set(met).size).toBe(5);
   });
 });
 

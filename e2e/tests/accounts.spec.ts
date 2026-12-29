@@ -107,6 +107,23 @@ test('nothing is shown to someone who is not signed in, or is in another family'
   await context.close();
 });
 
+test('a nickname is never sent by the browser itself, before the page is ready', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => route.abort());
+  await page.reload();
+  await page.getByLabel('Apodo').fill('Peque');
+  await page.getByLabel('Curso').selectOption({ label: '2.º de Primaria' });
+  await expect(page.getByRole('button', { name: 'Añadir' })).toBeDisabled();
+  await page.getByLabel('Apodo').press('Enter');
+  await expect(page.getByLabel('Apodo')).toHaveValue('Peque');
+  expect(new URL(page.url()).search).toBe('');
+  await page.unrouteAll();
+  await page.reload();
+  await addFirstChild(page, 'Peque', '2.º de Primaria');
+});
+
 test('the privacy page says who answers for the site', async ({ page }) => {
   await page.goto('/privacidad');
   await expect(page.getByText('Nombre de ejemplo. Escribe a hola@example.test.')).toBeVisible();

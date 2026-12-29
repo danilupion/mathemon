@@ -17,6 +17,13 @@ export const generateMetadata = async ({
   title: (await getChild((await params).child)).nickname,
 });
 
+const cards = css({
+  display: 'grid',
+  gap: '4',
+  gridTemplateColumns: { base: '1fr', lg: '1fr 1fr' },
+  alignItems: 'start',
+});
+
 const SkillCard = async ({
   skill,
   child,
@@ -32,7 +39,7 @@ const SkillCard = async ({
     <li className={cx(card, stack())}>
       <div className={cx(row, css({ justifyContent: 'space-between' }))}>
         <div>
-          <h3 className={subtitle}>{skill.name}</h3>
+          <h4 className={subtitle}>{skill.name}</h4>
           <p className={muted}>
             {t('level', { level })}. {skill.levels[level - 1]?.name}
           </p>
@@ -75,11 +82,19 @@ const SkillCard = async ({
 const ChildPage = async ({ params }: PageProps<'/jugar/[child]'>) => {
   const child = await getChild((await params).child);
   const t = await getTranslations('child');
-  const topics = CATALOGUE.flatMap((subject) => subject.topics);
-  const skills = topics
-    .flatMap((topic) => topic.skills)
-    .map((skill) => ({ skill, level: startingLevel(skill, child.schoolYear) }));
-  const later = skills.filter(({ level }) => level === undefined);
+  const topics = CATALOGUE.flatMap((subject) => subject.topics).map((topic) => ({
+    ...topic,
+    skills: topic.skills.map((skill) => ({ skill, level: startingLevel(skill, child.schoolYear) })),
+  }));
+  // What's most of this year comes first.
+  const weight = ({ skills }: (typeof topics)[number]): number =>
+    skills.flatMap(({ skill }) => skill.levels).filter(({ year }) => year === child.schoolYear)
+      .length;
+  const now = topics
+    .map((topic) => ({ ...topic, skills: topic.skills.filter(({ level }) => level !== undefined) }))
+    .filter(({ skills }) => skills.length > 0)
+    .toSorted((a, b) => weight(b) - weight(a));
+  const later = topics.flatMap(({ skills }) => skills.filter(({ level }) => level === undefined));
   return (
     <Page
       title={t('hello', { nickname: child.nickname })}
@@ -95,31 +110,31 @@ const ChildPage = async ({ params }: PageProps<'/jugar/[child]'>) => {
         </nav>
       }
     >
-      <section className={stack()} aria-labelledby="now">
-        <h2 id="now" className={subtitle}>
-          {t('choose')}
-        </h2>
-        <ul className={stack()}>
-          {skills.map(
-            ({ skill, level }) =>
-              level !== undefined && (
-                <SkillCard key={skill.id} skill={skill} child={child.id} level={level} />
-              ),
-          )}
-        </ul>
-      </section>
+      <h2 className={subtitle}>{t('choose')}</h2>
+      {now.map(({ id, name, skills }) => (
+        <section key={id} className={stack()} aria-labelledby={id}>
+          <h3 id={id} className={css({ fontSize: 'xl', fontWeight: 'bold', color: 'muted' })}>
+            {name}
+          </h3>
+          <ul className={cards}>
+            {skills.map(({ skill, level = 1 }) => (
+              <SkillCard key={skill.id} skill={skill} child={child.id} level={level} />
+            ))}
+          </ul>
+        </section>
+      ))}
       {later.length > 0 && (
-        <section className={stack()} aria-labelledby="later">
-          <h2 id="later" className={subtitle}>
+        <details>
+          <summary className={cx(subtitle, css({ cursor: 'pointer', color: 'action', py: '2' }))}>
             {t('later')}
-          </h2>
-          <p className={muted}>{t('laterText')}</p>
-          <ul className={stack()}>
+          </summary>
+          <p className={cx(muted, css({ py: '2' }))}>{t('laterText')}</p>
+          <ul className={cards}>
             {later.map(({ skill }) => (
               <SkillCard key={skill.id} skill={skill} child={child.id} level={1} />
             ))}
           </ul>
-        </section>
+        </details>
       )}
     </Page>
   );

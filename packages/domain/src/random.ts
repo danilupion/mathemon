@@ -47,3 +47,14 @@ export const seededRng = (seed: string): Rng => {
     },
   };
 };
+
+/** `count` elements of a list, all different ones, in random order. */
+export const sample = <T>(rng: Rng, items: readonly T[], count: number): T[] => {
+  const left = [...items];
+  return Array.from({ length: Math.min(count, items.length) }, () => {
+    const [taken] = left.splice(rng.int(0, left.length - 1), 1);
+    return taken as T;
+  });
+};
+
+export const shuffle = <T>(rng: Rng, items: readonly T[]): T[] => sample(rng, items, items.length);

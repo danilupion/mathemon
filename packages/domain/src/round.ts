@@ -1,5 +1,5 @@
 import type { AskedQuestion } from './exercise.js';
-import type { Verdict } from './grading.js';
+import type { Response, Verdict } from './grading.js';
 import type { Skill } from './skills.js';
 
 import { seededRng } from './random.js';
@@ -7,8 +7,11 @@ import { seededRng } from './random.js';
 /** How many questions a practice round asks. */
 export const ROUND_SIZE = 10;
 
-/** How many tries each question gives: after a wrong one the child reads the hint and tries once more. */
+/** The most tries a question gives: after a wrong one the child reads the hint and tries once more. */
 export const MAX_TRIES = 2;
+
+/** How many tries a question gives. A choice has one: its second would be picking what's left. */
+export const triesFor = ({ kind }: Response): number => (kind === 'choice' ? 1 : MAX_TRIES);
 
 export interface QuestionState {
   readonly solved: boolean;
@@ -16,9 +19,9 @@ export interface QuestionState {
   readonly closed: boolean;
 }
 
-export const questionState = (verdicts: readonly Verdict[]): QuestionState => {
+export const questionState = (verdicts: readonly Verdict[], tries: number): QuestionState => {
   const solved = verdicts.includes('correct');
-  return { solved, closed: solved || verdicts.length >= MAX_TRIES };
+  return { solved, closed: solved || verdicts.length >= tries };
 };
 
 export interface RoundOptions {

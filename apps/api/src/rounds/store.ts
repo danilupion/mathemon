@@ -13,14 +13,17 @@ import { blockSchema } from '@mathemon/domain/content';
 import {
   type Answer,
   answerSchema,
+  fits,
   grade,
+  hintFor,
   responseSchema,
   type Solution,
   solutionSchema,
   type Verdict,
 } from '@mathemon/domain/grading';
 import { meetPokemon } from '@mathemon/domain/pokemon/encounter';
-import { createRound, MAX_TRIES, questionState, ROUND_SIZE } from '@mathemon/domain/round';
+import { speciesOf } from '@mathemon/domain/pokemon/species';
+import { createRound, questionState, ROUND_SIZE, triesFor } from '@mathemon/domain/round';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 
@@ -35,7 +38,7 @@ interface Owner {
 }
 
 const hintOf = (solution: Solution, mistake: string | null): { hint?: string } => {
-  const hint = solution.mistakes.find(({ id }) => id === mistake)?.hint;
+  const hint = mistake === null ? undefined : hintFor(solution, mistake);
   return hint === undefined ? {} : { hint };
 };
 
@@ -52,12 +55,16 @@ const questionView = (
 ): QuestionView => {
   const solution = solutionSchema.parse(row.solution);
   const { mistakes: _, ...shown } = solution;
-  const state = questionState(attempts.map(({ verdict }) => verdict));
+  const response = responseSchema.parse(row.response);
+  const state = questionState(
+    attempts.map(({ verdict }) => verdict),
+    triesFor(response),
+  );
   return {
     id: row.id,
     position: row.position,
     prompt: blockSchema.array().parse(row.prompt),
-    response: responseSchema.parse(row.response),
+    response,
     attempts: attempts.map(({ answer, verdict, mistake }) => ({
       answer,
       verdict,
@@ -102,12 +109,21 @@ export const startRound = async (
   return id;
 };
 
-const encounterOf = async (trx: Trx, round: string): Promise<EncounterView | null> =>
-  (await trx
+/** With its name, so the app needn't carry all thousand of them to say one. */
+const encounterView = (species: number, caught: boolean): EncounterView => ({
+  species,
+  name: speciesOf(species)?.name ?? '',
+  caught,
+});
+
+const encounterOf = async (trx: Trx, round: string): Promise<EncounterView | null> => {
+  const met = await trx
     .selectFrom('app.encounters')
     .select(['species', 'caught'])
     .where('round_id', '=', round)
-    .executeTakeFirst()) ?? null;
+    .executeTakeFirst();
+  return met ? encounterView(met.species, met.caught) : null;
+};
 
 export const readRound = async (trx: Trx, id: string): Promise<RoundView> => {
   const round = await trx
@@ -162,17 +178,17 @@ export const answerQuestion = async (
 ): Promise<string> => {
   const question = await trx
     .selectFrom('app.questions')
-    .select(['family_id', 'child_id', 'round_id', 'solution'])
+    .select(['family_id', 'child_id', 'round_id', 'response', 'solution'])
     .where('id', '=', questionId)
     .executeTakeFirst();
   if (!question) {
     throw new Refusal('notFound');
   }
-  const solution = solutionSchema.parse(question.solution);
-  if (solution.kind !== answer.kind) {
+  const response = responseSchema.parse(question.response);
+  if (!fits(response, answer)) {
     throw new Refusal('invalid');
   }
-  const { verdict, mistake } = grade(solution, answer);
+  const { verdict, mistake } = grade(solutionSchema.parse(question.solution), answer);
   // The database counts the tries, one at a time for each round.
   const { number } = await trx
     .insertInto('app.attempts')
@@ -187,7 +203,7 @@ export const answerQuestion = async (
     })
     .returning('number')
     .executeTakeFirstOrThrow();
-  if (number > MAX_TRIES) {
+  if (number > triesFor(response)) {
     throw new Refusal('conflict');
   }
   return question.round_id;
@@ -218,12 +234,12 @@ export const finishRound = async (
     caught: new Set(caught.map((row) => row.species)),
     seed: randomUUID(),
   });
-  const encounter = { species, caught: round.questions.every(({ solved }) => solved) };
+  const isCaught = round.questions.every(({ solved }) => solved);
   await trx
     .insertInto('app.encounters')
-    .values({ ...owner, round_id: round.id, ...encounter })
+    .values({ ...owner, round_id: round.id, species, caught: isCaught })
     .execute();
-  return encounter;
+  return encounterView(species, isCaught);
 };
 
 const PAGE = 20;
@@ -276,9 +292,7 @@ export const readHistory = async (
       solved: Number(row.solved),
       firstTry: Number(row.first_try),
       encounter:
-        row.species === null || row.caught === null
-          ? null
-          : { species: row.species, caught: row.caught },
+        row.species === null || row.caught === null ? null : encounterView(row.species, row.caught),
     })),
     next: rows.length > PAGE ? (page.at(-1)?.id ?? null) : null,
   };

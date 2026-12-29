@@ -3,9 +3,10 @@ import type { Topic } from '../skills.js';
 import { addition } from '../exercises/arithmetic/addition.js';
 import { division } from '../exercises/arithmetic/division.js';
 import { multiplication, timesTable } from '../exercises/arithmetic/multiplication.js';
+import { divisionWithRemainder } from '../exercises/arithmetic/remainder.js';
 import { subtraction } from '../exercises/arithmetic/subtraction.js';
 
-/** The four operations with whole numbers, and the times tables: what the first Mathemon had. */
+/** The four operations with whole numbers, and the times tables: what the first Mathemon had, and remainders. */
 export const operations: Topic = {
   id: 'operations',
   name: 'Operaciones',
@@ -177,6 +178,37 @@ export const operations: Topic = {
           name: 'Entre dos cifras, resultado de tres',
           year: 6,
           exercises: [division({ divisor: 2, quotient: 3 })],
+        },
+      ],
+    },
+    {
+      id: 'division-with-remainder',
+      name: 'Divisiones con resto',
+      requires: ['division'],
+      pokemon: ['rock', 'ground', 'fighting', 'steel'],
+      levels: [
+        {
+          name: 'Con las tablas',
+          year: 4,
+          exercises: [divisionWithRemainder({ divisor: 1, quotient: 1 })],
+        },
+        {
+          name: 'Entre una cifra',
+          year: 4,
+          exercises: [
+            divisionWithRemainder({ divisor: 1, quotient: 2 }),
+            divisionWithRemainder({ divisor: 1, quotient: 3 }),
+          ],
+        },
+        {
+          name: 'Entre dos cifras',
+          year: 5,
+          exercises: [divisionWithRemainder({ divisor: 2, quotient: 2 })],
+        },
+        {
+          name: 'Entre dos cifras, cociente de tres',
+          year: 6,
+          exercises: [divisionWithRemainder({ divisor: 2, quotient: 3 })],
         },
       ],
     },

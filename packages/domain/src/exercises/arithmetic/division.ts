@@ -10,7 +10,7 @@ import { factor } from './multiplication.js';
 const show = (value: number): string => formatNumber(rational(value));
 
 /** Long division, one digit brought down at a time. */
-const explain = (dividend: number, divisor: number): Block[] => {
+export const explainDivision = (dividend: number, divisor: number): Block[] => {
   const steps: Block[] = [];
   let left = 0;
   for (const digit of digitsOf(dividend)) {
@@ -20,7 +20,11 @@ const explain = (dividend: number, divisor: number): Block[] => {
       const times = Math.floor(part / divisor);
       left = part % divisor;
       const down = started ? `Bajo el ${digit}: ` : '';
-      steps.push(text(`${down}${part} entre ${divisor} cabe a ${times} y sobran ${left}.`));
+      steps.push(
+        text(
+          `${down}${part} entre ${divisor} cabe a ${times} y ${left === 1 ? 'sobra' : 'sobran'} ${left}.`,
+        ),
+      );
     } else {
       left = part;
     }
@@ -31,7 +35,7 @@ const explain = (dividend: number, divisor: number): Block[] => {
 /** An exact division, by the number of digits of the divisor and of the result. */
 export const division = defineExercise({
   id: 'arithmetic.division',
-  version: 1,
+  version: 2,
   params: z.object({ divisor: z.int().min(1).max(2), quotient: z.int().min(1).max(4) }),
   generate: ({ divisor: divisorDigits, quotient: quotientDigits }, rng) => {
     const divisor = factor(divisorDigits, rng);
@@ -54,7 +58,7 @@ export const division = defineExercise({
           },
         ]),
         explanation: [
-          ...(table ? [] : explain(dividend, divisor)),
+          ...(table ? [] : explainDivision(dividend, divisor)),
           text(
             `${show(divisor)} × ${show(quotient)} = ${show(dividend)}, así que ${show(dividend)} : ${show(divisor)} = ${show(quotient)}.`,
           ),

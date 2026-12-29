@@ -1,13 +1,13 @@
 # Plan
 
-| Milestone                            | State               |
-| ------------------------------------ | ------------------- |
-| M1 Foundations                       | done                |
-| M2 Live: accounts, practice, Pokédex | built, not yet live |
-| M3 6th-year maths                    | not started         |
-| M4 Adapting, and the parent's view   | not started         |
-| M5 Quests                            | not started         |
-| M6 Other subjects, printable sheets  | not started         |
+| Milestone                            | State       |
+| ------------------------------------ | ----------- |
+| M1 Foundations                       | done        |
+| M2 Live: accounts, practice, Pokédex | done        |
+| M3 6th-year maths                    | done        |
+| M4 Adapting, and the parent's view   | not started |
+| M5 Quests                            | not started |
+| M6 Other subjects, printable sheets  | not started |
 
 ## M1 Foundations
 
@@ -26,10 +26,13 @@
 
 ## M3 6th-year maths
 
-- The three blocks in the [brief](BRIEF.md#6th-year-maths).
-- New kinds of answer: fraction, mixed number, comparison, choice, order, match, number line, shaded figure.
+- The three blocks in the [brief](BRIEF.md#6th-year-maths): 14 skills and 55 levels, from 4th to 6th year.
+- New kinds of answer: a fraction or mixed number, several numbers, a choice, and putting things in their place (an
+  order, pairs, points of a number line, gaps of a table).
 - Word problems from templates whose numbers always come out sensible.
 - Divisions with a remainder.
+- Six Pokémon regions, one for each year of primary, and families met in order
+  ([ADR-0005](adr/0005-pokemon.md)).
 
 ## M4 Adapting, and the parent's view
 
@@ -41,6 +44,8 @@
 - Battle rules as pure code; the server runs each battle over a WebSocket and saves every turn, so a reload or a deploy
   picks it up where it was.
 - Routes with a boss, moves that ask harder questions, catching what you beat.
+- Moving Pokémon, in battle and when one turns up after a round: short, small, and still for whoever asked their device
+  for less motion. The Pokédex keeps its still drawings.
 
 ## M6 Other subjects, printable sheets
 

@@ -18,13 +18,20 @@ interface Typing {
 }
 
 /** Where the answer is written. A tablet's own keyboard stays closed: the keypad below is bigger. */
-export const AnswerInput = ({
+export const NumberBox = ({
   ref,
   label,
   text,
   onType,
   rules,
-}: Typing & { ref: Ref<HTMLInputElement>; label: string }) => {
+  onFocus,
+  size = 6,
+}: Typing & {
+  ref: Ref<HTMLInputElement>;
+  label: string;
+  onFocus: () => void;
+  size?: number;
+}) => {
   const onKeyDown = (event: KeyboardEvent): void => {
     const key = event.ctrlKey || event.metaKey || event.altKey ? undefined : keyOf(event.key);
     if (key) {
@@ -37,6 +44,7 @@ export const AnswerInput = ({
       ref={ref}
       aria-label={label}
       value={text}
+      onFocus={onFocus}
       onKeyDown={onKeyDown}
       // What doesn't come from a key: dictation, or something pasted.
       onChange={({ target }) => {
@@ -45,9 +53,9 @@ export const AnswerInput = ({
       }}
       inputMode="none"
       autoComplete="off"
-      size={6}
+      size={size}
       className={css({
-        minW: '4ch',
+        minW: '2.5ch',
         maxW: 'full',
         px: '2',
         bg: 'sunken',
@@ -71,6 +79,8 @@ export const Keypad = ({ text, onType, rules }: Typing) => {
       type="button"
       className={padKey}
       aria-label={name}
+      // Tapping a key leaves the focus in the box it writes in, which shows which one it is.
+      onMouseDown={(event) => event.preventDefault()}
       onClick={() => onType(press(text, key, rules))}
     >
       {label}

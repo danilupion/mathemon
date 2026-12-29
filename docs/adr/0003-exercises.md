@@ -14,9 +14,13 @@ problems, words to mark in a sentence, and subjects not thought of yet.
 - **An exercise is a pure function** of its parameters and a seed (`defineExercise`). It gives a prompt, a kind of answer,
   a solution, the wrong answers worth recognizing, and an explanation. It has a permanent id, and a version that goes up
   when its output changes.
-- **Kinds of answer are few and shared.** `grading.ts` has one entry per kind (a number today; a fraction, a choice, an
-  order, a match, marked words later): what the app draws, what the child sends, the solution, and how it's graded.
-  Exercises choose a kind and never grade, so a hundred exercises need a handful of inputs.
+- **Kinds of answer are few and shared.** `grading.ts` has one entry per kind: what the app draws, what the child sends,
+  the solution, and how it's graded. There are five: a number, a fraction (or mixed number), several numbers, a choice,
+  and items to place (an order, pairs, points of a line, gaps of a table); marked words come later. Exercises choose a
+  kind and never grade, so a hundred exercises need a handful of inputs.
+- **A right value in the wrong form is "almost"**, neither right nor wrong: 6/8 when it had to be simplified. It uses up
+  a try, and says what's missing.
+- **Two tries, but one for a choice**, where the second would be a gift.
 - **Prompts are data** (`content.ts`), drawn by the app: an operation in columns, on one line, text. New content is a new
   kind of block; existing ones never change shape, since the history holds them.
 - **The catalogue is code:** subject, topic, skill, level. Each level has a school year and lists its exercises. Years sort

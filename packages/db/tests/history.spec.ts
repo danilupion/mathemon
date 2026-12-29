@@ -128,6 +128,9 @@ describe('withActor', () => {
     const asked = createRound({ skill, level: 3, size: 10, seed: randomUUID() });
     // The first answer is a mistake the exercise knows; the rest are right.
     const answers = asked.map(({ solution }, index): Answer => {
+      if (solution.kind !== 'number') {
+        throw new Error(solution.kind);
+      }
       const value = index === 0 ? solution.mistakes[0]?.value : solution.value;
       return { kind: 'number', text: String(value?.n) };
     });

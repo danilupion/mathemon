@@ -373,6 +373,9 @@ importers:
       '@axe-core/playwright':
         specifier: 4.14.1
         version: 4.14.1(playwright-core@1.66.1)
+      '@mathemon/domain':
+        specifier: workspace:*
+        version: link:../packages/domain
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1

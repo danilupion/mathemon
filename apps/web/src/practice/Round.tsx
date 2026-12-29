@@ -2,22 +2,29 @@
 
 import type { AnsweredView, EncounterView, QuestionView, RoundView } from '@mathemon/domain/views';
 
-import { plainText } from '@mathemon/domain/content';
-import { formatNumber, parseNumber } from '@mathemon/domain/numbers';
+import { partsText, plainText } from '@mathemon/domain/content';
+import { answerParts, solutionParts } from '@mathemon/domain/grading';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { callApi } from '@/api-client';
 import { ErrorNotice } from '@/ui/ErrorNotice';
 import { button, card, muted, stack, subtitle, unseen } from '@/ui/styles';
+import { SubmitButton } from '@/ui/SubmitButton';
 
-import { AnswerInput, Keypad } from './AnswerPad';
+import { Keypad } from './AnswerPad';
 import { Explanation, Prompt } from './Blocks';
+import { Choice } from './Choice';
+import { type Draft, emptyBox, emptyDraft, toAnswer } from './draft';
 import { Encounter } from './Encounter';
 import { inset } from './inset';
+import { Parts } from './Parts';
+import { Place } from './Place';
+import { columnOf } from './prompt';
 import { useUnitsFirst } from './units-first';
+import { type Boxes, Fields, InPlace } from './Written';
 
 const Progress = ({
   questions,
@@ -57,7 +64,22 @@ const Feedback = ({ question }: { question: QuestionView }) => {
   if (!last) {
     return null;
   }
-  const answer = last.answer.text;
+  const { response } = question;
+  // A choice or an order is still on the page as it was left: there's no need to say it again.
+  const isWritten = response.kind !== 'choice' && response.kind !== 'place';
+  const answer = partsText(answerParts(response, last.answer));
+  const heading = (): string => {
+    if (question.solved) {
+      return t(question.attempts.length === 1 ? 'right' : 'rightSecond');
+    }
+    if (last.verdict === 'almost') {
+      return t(question.closed ? 'almostLast' : 'almost');
+    }
+    if (!isWritten) {
+      return t(question.closed ? 'notSoLast' : 'notSo');
+    }
+    return t(question.closed ? 'wrongLast' : 'wrong', { answer });
+  };
   return (
     <div
       className={cx(
@@ -70,17 +92,13 @@ const Feedback = ({ question }: { question: QuestionView }) => {
         }),
       )}
     >
-      <p className={subtitle}>
-        {question.solved
-          ? t(question.attempts.length === 1 ? 'right' : 'rightSecond')
-          : t(question.closed ? 'wrongLast' : 'wrong', { answer })}
-      </p>
+      <p className={subtitle}>{heading()}</p>
       {last.hint && <p>{last.hint}</p>}
       {solution && !question.solved && (
         <div className={css({ color: 'ink' })}>
           <Explanation blocks={solution.explanation} />
           <p className={css({ fontWeight: 'bold', pt: '2' })}>
-            {t('solution', { answer: formatNumber(solution.value) })}
+            {t('solution')} <Parts parts={solutionParts(response, solution)} />
           </p>
         </div>
       )}
@@ -101,11 +119,13 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
   const [questions, setQuestions] = useState(round.questions);
   const [encounter, setEncounter] = useState<EncounterView | null>(round.encounter);
   const [index, setIndex] = useState(() => round.questions.findIndex(({ closed }) => !closed));
-  const [text, setText] = useState('');
+  const [drafts, setDrafts] = useState<Readonly<Record<string, Draft>>>({});
+  const [box, setBox] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [unitsFirst, setUnitsFirst] = useUnitsFirst();
-  const input = useRef<HTMLInputElement>(null);
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const first = useRef<HTMLButtonElement & HTMLInputElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const shownAt = useRef(0);
 
@@ -115,7 +135,7 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
   // Each question, and each try, starts its time and is ready to be written; a closed one is ready to be left.
   useEffect(() => {
     shownAt.current = performance.now();
-    (closed ? next : input).current?.focus();
+    (closed ? next.current : (inputs.current[0] ?? first.current))?.focus();
   }, [index, closed, tries]);
 
   if (!question) {
@@ -126,17 +146,32 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
     );
   }
 
-  const rules = { decimals: question.response.decimals, unitsFirst };
-  const ready = parseNumber(text) !== undefined;
+  const { prompt, response } = question;
+  const draft = drafts[question.id] ?? emptyDraft(response);
+  const write = (change: Partial<Draft>): void =>
+    setDrafts({ ...drafts, [question.id]: { ...draft, ...change } });
+  const clear = (): void => write(emptyDraft(response));
+
+  const inColumns = columnOf(prompt) !== undefined;
+  const rules = {
+    decimals: 'decimals' in response && response.decimals,
+    // Only what's worked out in columns is written from the units.
+    unitsFirst: unitsFirst && inColumns,
+  };
+  const given = toAnswer(response, draft);
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
-    if (pending || !ready) {
+    const empty = emptyBox(response, draft);
+    if (empty !== undefined) {
+      inputs.current[empty]?.focus();
+    }
+    if (pending || !given) {
       return;
     }
     setPending(true);
     setError(undefined);
     const answer = await callApi<AnsweredView>('POST', `/questions/${question.id}/attempts`, {
-      answer: { kind: 'number', text },
+      answer: given,
       durationMs: Math.round(performance.now() - shownAt.current),
     });
     setPending(false);
@@ -147,15 +182,95 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
     const { question: answered, encounter: met } = answer.body;
     setQuestions(questions.map((each) => (each.id === answered.id ? answered : each)));
     setEncounter(met);
-    if (!answered.closed) {
-      setText('');
+    // An order can be put right from where it is; what's written is written again.
+    if (!answered.closed && response.kind !== 'place') {
+      clear();
     }
   };
   const advance = (): void => {
-    setText('');
+    setBox(0);
+    inputs.current = [];
     setIndex(questions.findIndex((each) => !each.closed));
   };
-  const typing = { text, onType: setText, rules };
+  const type = (at: number, value: string): void =>
+    write({ texts: draft.texts.map((each, index_) => (index_ === at ? value : each)) });
+  const boxes: Boxes = {
+    texts: draft.texts,
+    rules,
+    onType: type,
+    onFocus: setBox,
+    hold: (at, element) => {
+      inputs.current[at] = element;
+    },
+  };
+  const last = question.attempts.at(-1);
+  // What's drawn in columns or on a line has no text of its own to be read.
+  const isDrawn = prompt.at(-1)?.type === 'operation';
+  const label = isDrawn ? `${plainText(prompt)}. ${t('answer')}` : t('answer');
+
+  const writtenInPlace = (): ReactNode => {
+    if (response.kind !== 'number' && response.kind !== 'fraction') {
+      return undefined;
+    }
+    if (!closed) {
+      return <InPlace response={response} boxes={boxes} label={label} />;
+    }
+    return (
+      <span className={cx(inColumns && inset, css({ color: question.solved ? 'good' : 'retry' }))}>
+        {isDrawn && <span className={unseen}>{plainText(prompt)} = </span>}
+        {last && <Parts parts={answerParts(response, last.answer)} />}
+      </span>
+    );
+  };
+  const below = (): ReactNode => {
+    switch (response.kind) {
+      case 'number':
+      case 'fraction':
+        return null;
+      case 'numbers':
+        return closed && last ? (
+          <p
+            className={css({
+              textAlign: 'center',
+              fontSize: '2xl',
+              fontWeight: 'semibold',
+              color: question.solved ? 'good' : 'retry',
+            })}
+          >
+            <Parts parts={answerParts(response, last.answer)} />
+          </p>
+        ) : (
+          <Fields response={response} boxes={boxes} label={label} />
+        );
+      case 'choice': {
+        const chosen = last?.answer.kind === 'choice' ? last.answer.option : draft.option;
+        const right = question.solution?.kind === 'choice' ? question.solution.option : undefined;
+        return (
+          <Choice
+            options={response.options}
+            chosen={chosen}
+            onChoose={(option) => write({ option })}
+            label={label}
+            first={first}
+            right={right}
+          />
+        );
+      }
+      case 'place': {
+        const placed = closed && last?.answer.kind === 'place' ? last.answer.items : draft.items;
+        return (
+          <Place
+            response={response}
+            placed={placed}
+            onPlace={(items) => write({ items })}
+            label={label}
+            first={first}
+            isOver={closed}
+          />
+        );
+      }
+    }
+  };
 
   return (
     <div className={stack()}>
@@ -170,7 +285,10 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
         <h1 className={css({ fontWeight: 'bold' })}>
           {names.skill} <span className={muted}>· {names.level}</span>
         </h1>
-        <Link href={`/jugar/${round.childId}`} className={button({ look: 'quiet' })}>
+        <Link
+          href={`/jugar/${round.childId}`}
+          className={cx(button({ look: 'quiet' }), css({ flexShrink: '0' }))}
+        >
           {t('leave')}
         </Link>
       </div>
@@ -192,27 +310,14 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
               display: 'flex',
               justifyContent: 'center',
               py: '4',
+              // Focus is drawn around what's inside.
+              px: '1',
               overflowX: 'auto',
             })}
           >
-            <Prompt
-              blocks={question.prompt}
-              answer={
-                closed ? (
-                  <span className={cx(inset, css({ color: question.solved ? 'good' : 'retry' }))}>
-                    <span className={unseen}>{plainText(question.prompt)} = </span>
-                    {text || question.attempts.at(-1)?.answer.text}
-                  </span>
-                ) : (
-                  <AnswerInput
-                    ref={input}
-                    label={`${plainText(question.prompt)}. ${t('answer')}`}
-                    {...typing}
-                  />
-                )
-              }
-            />
+            <Prompt blocks={prompt} answer={writtenInPlace()} />
           </div>
+          {below()}
           <div aria-live="polite">
             <Feedback question={question} />
           </div>
@@ -224,22 +329,33 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
           </button>
         ) : (
           <div className={stack()}>
-            <Keypad {...typing} />
-            <button type="submit" className={button({ size: 'lg' })} disabled={!ready || pending}>
-              {t('check')}
-            </button>
-            <label className={css({ display: 'flex', gap: '3', alignItems: 'center', minH: '12' })}>
-              <input
-                type="checkbox"
-                checked={unitsFirst}
-                onChange={({ target }) => {
-                  setText('');
-                  setUnitsFirst(target.checked);
-                }}
-                className={css({ boxSize: '6', flexShrink: '0', accentColor: 'action' })}
+            {draft.texts.length > 0 && (
+              <Keypad
+                text={draft.texts[box] ?? ''}
+                onType={(value) => type(box, value)}
+                rules={rules}
               />
-              {t('unitsFirst')}
-            </label>
+            )}
+            {/* Not `disabled`, which would also stop Enter from going on to the next box. */}
+            <SubmitButton className={button({ size: 'lg' })} aria-disabled={!given || pending}>
+              {t('check')}
+            </SubmitButton>
+            {inColumns && (
+              <label
+                className={css({ display: 'flex', gap: '3', alignItems: 'center', minH: '12' })}
+              >
+                <input
+                  type="checkbox"
+                  checked={unitsFirst}
+                  onChange={({ target }) => {
+                    clear();
+                    setUnitsFirst(target.checked);
+                  }}
+                  className={css({ boxSize: '6', flexShrink: '0', accentColor: 'action' })}
+                />
+                {t('unitsFirst')}
+              </label>
+            )}
           </div>
         )}
       </form>

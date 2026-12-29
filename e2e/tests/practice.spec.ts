@@ -1,6 +1,14 @@
 import { expect } from '@playwright/test';
 
-import { addFirstChild, answerBox, expectAccessible, signUp, test, workOut } from './helpers.ts';
+import {
+  addFirstChild,
+  answerBox,
+  expectAccessible,
+  signUp,
+  startLevel,
+  test,
+  workOut,
+} from './helpers.ts';
 
 test('a perfect round catches a Pokémon, and everything is kept', async ({ page }) => {
   await page.goto('/');
@@ -48,9 +56,13 @@ test('a perfect round catches a Pokémon, and everything is kept', async ({ page
 
   await page.getByRole('link', { name: 'Peque' }).click();
   await page.getByRole('link', { name: 'Pokédex' }).click();
-  await expect(page.getByText('1 atrapado y 0 vistos, de 151')).toBeVisible();
+  // Second-year exercises lead to Kanto and to Johto.
+  await expect(page.getByText(/^1 atrapado y 0 vistos, de (151|100)$/)).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('Atrapado');
   await expectAccessible(page);
+  await page.getByRole('link', { name: 'Hoenn 0/135' }).click();
+  await expect(page.getByText('Los de Hoenn aparecen con ejercicios de 3.º')).toBeVisible();
+  await expect(page.getByText('Desconocido')).toHaveCount(135);
 });
 
 test('a wrong answer gets a second try, then the solution, and the Pokémon flees', async ({
@@ -58,9 +70,7 @@ test('a wrong answer gets a second try, then the solution, and the Pokémon flee
 }) => {
   await signUp(page);
   await addFirstChild(page, 'Peque', '2.º de Primaria');
-  await page.getByText('Elegir otro nivel').nth(1).click();
-  await page.getByRole('button', { name: 'Empezar el nivel 3:' }).click();
-  await expect(page.getByText('Pregunta 1 de 10')).toBeAttached();
+  await startLevel(page, 'Restas', 3);
 
   const answer = async (value: number): Promise<void> => {
     await page.keyboard.type(String(value));
@@ -89,13 +99,13 @@ test('a wrong answer gets a second try, then the solution, and the Pokémon flee
   await expect(page.getByText('Has acertado 9 de 10')).toBeVisible();
   await page.getByRole('link', { name: 'Repasar las respuestas' }).click();
   await expect(page.getByText('Sin acertar')).toHaveCount(1);
-  await expect(page.getByText(`${right + 10}`, { exact: true })).toBeVisible();
+  await expect(page.locator('s').first()).toHaveText(`${right + 10}`);
 });
 
 test('answers can be written from the units, and that is remembered', async ({ page }) => {
   await signUp(page);
   await addFirstChild(page, 'Peque', '5.º de Primaria');
-  await page.getByRole('button', { name: 'Empezar: Divisiones' }).click();
+  await page.getByRole('button', { name: 'Empezar: Divisiones', exact: true }).click();
   await page.getByLabel('Escribir empezando por las unidades').check();
   await answerBox(page).focus();
   await page.keyboard.type('321');

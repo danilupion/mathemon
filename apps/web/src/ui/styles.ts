@@ -17,7 +17,11 @@ export const button = cva({
     cursor: 'pointer',
     transition: 'background-color 0.15s, transform 0.1s',
     _active: { transform: 'translateY(1px)' },
-    _disabled: { opacity: '0.55', cursor: 'default' },
+    // Not while the page loads, which would flicker.
+    '&:is(:disabled:not([data-loading]), [aria-disabled=true])': {
+      opacity: '0.55',
+      cursor: 'default',
+    },
   },
   variants: {
     look: {

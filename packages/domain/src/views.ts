@@ -1,5 +1,5 @@
 import type { Block } from './content.js';
-import type { Answer, Response, Solution, Verdict } from './grading.js';
+import type { Answer, Response, SolutionShown, Verdict } from './grading.js';
 
 /** What the API answers and the app reads. */
 
@@ -17,7 +17,7 @@ export interface AttemptView {
 }
 
 /** A solution without the mistakes it knows, which are nobody's business until someone makes them. */
-export type SolutionView = Omit<Solution, 'mistakes'>;
+export type SolutionView = SolutionShown;
 
 export interface QuestionView {
   readonly id: string;
@@ -34,6 +34,7 @@ export interface QuestionView {
 /** The Pokémon a round led to. */
 export interface EncounterView {
   readonly species: number;
+  readonly name: string;
   readonly caught: boolean;
 }
 

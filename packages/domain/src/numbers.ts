@@ -9,7 +9,11 @@ export interface Rational {
   readonly d: number;
 }
 
-const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
+/** The greatest common divisor of two whole numbers. */
+export const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
+
+/** The least common multiple of two whole numbers above zero. */
+export const lcm = (a: number, b: number): number => (a / gcd(a, b)) * b;
 
 export const rational = (n: number, d = 1): Rational => {
   if (!Number.isSafeInteger(n) || !Number.isSafeInteger(d) || d === 0) {
@@ -25,6 +29,20 @@ export const rationalSchema = z
   .refine(({ n, d }) => gcd(n, d) === 1, 'Not in lowest terms');
 
 export const equals = (a: Rational, b: Rational): boolean => a.n === b.n && a.d === b.d;
+
+export const plus = (a: Rational, b: Rational): Rational =>
+  rational(a.n * b.d + b.n * a.d, a.d * b.d);
+
+export const minus = (a: Rational, b: Rational): Rational =>
+  rational(a.n * b.d - b.n * a.d, a.d * b.d);
+
+export const times = (a: Rational, b: Rational): Rational => rational(a.n * b.n, a.d * b.d);
+
+/** Throws when dividing by zero. */
+export const over = (a: Rational, b: Rational): Rational => rational(a.n * b.d, a.d * b.n);
+
+/** Below zero when `a` is the smaller one, above when it's the larger one, 0 when they're the same. */
+export const compare = (a: Rational, b: Rational): number => a.n * b.d - b.n * a.d;
 
 const MAX_DIGITS = 15;
 const PLAIN = /^\d+$/;
@@ -78,4 +96,10 @@ export const formatNumber = ({ n, d }: Rational): string => {
     }
   }
   return `${sign}${size}/${d}`;
+};
+
+/** An amount in euros, always with its cents: 10,80. */
+export const formatMoney = (value: Rational): string => {
+  const [whole = '', cents = ''] = formatNumber(value).split(',');
+  return `${whole},${cents.padEnd(2, '0')}`;
 };

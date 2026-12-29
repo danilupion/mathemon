@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@mathemon/domain": "workspace:*",
     "@playwright/test": "1.66.1",
     "@slango.configs/lint-staged": "2.0.11",
     "@slango.configs/oxlint": "0.1.16",

@@ -1,5 +1,5 @@
 import type { ConfiguredExercise } from './exercise.js';
-import type { PokemonType } from './pokemon/species.js';
+import type { PokemonType } from './pokemon/species-rows.js';
 
 /**
  * School years, counted from the first year of primary: 1 to 6 are primary, 7 to 10 are secondary (ESO). A year only

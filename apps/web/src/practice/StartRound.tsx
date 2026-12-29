@@ -9,6 +9,7 @@ import { callApi } from '@/api-client';
 import { useSubmit } from '@/auth/useSubmit';
 import { ErrorNotice } from '@/ui/ErrorNotice';
 import { button } from '@/ui/styles';
+import { SubmitButton } from '@/ui/SubmitButton';
 
 export interface RoundChoice {
   child: string;
@@ -38,14 +39,9 @@ export const StartRound = ({
   );
   return (
     <form onSubmit={onSubmit}>
-      <button
-        type="submit"
-        className={button({ look, size })}
-        aria-label={label}
-        disabled={pending}
-      >
+      <SubmitButton className={button({ look, size })} aria-label={label} disabled={pending}>
         {children}
-      </button>
+      </SubmitButton>
       <ErrorNotice error={error} />
     </form>
   );
