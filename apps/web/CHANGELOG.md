@@ -1,5 +1,12 @@
 # @mathemon/web
 
+## 0.7.0
+
+### Minor Changes
+
+- 61ccbd0: Battles against wild Pokémon, answering to attack and to defend, with a clock that each family can stop. Good rounds of
+  practice put together the Poké Balls that catch them.
+
 ## 0.6.0
 
 ### Minor Changes
