@@ -6,6 +6,7 @@
 | M2 Live: accounts, practice, Pokédex | done        |
 | M3 6th-year maths                    | done        |
 | Lobby, logo and icons                | done        |
+| A journey through the regions        | done        |
 | M4 Adapting, and the parent's view   | not started |
 | M5 Quests                            | not started |
 | M6 Other subjects, printable sheets  | not started |
@@ -32,15 +33,23 @@
   order, pairs, points of a number line, gaps of a table).
 - Word problems from templates whose numbers always come out sensible.
 - Divisions with a remainder.
-- Six Pokémon regions, one for each year of primary, and families met in order
-  ([ADR-0005](adr/0005-pokemon.md)).
+- Pokémon from more regions than the first, and families met in order ([ADR-0005](adr/0005-pokemon.md)).
 
 ## Lobby, logo and icons
 
 - The child's page is a few coloured tiles, each with its Pokémon, and one tap starts a round: the four operations have
   the ones they had in the first Mathemon. Topics come first when there are several, and levels are behind a button.
-- The last Pokémon a child caught greets them, and stands for them where they choose who plays.
+- A Pokémon of the child's greets them, and stands for them where they choose who plays.
 - A ball with a plus on its button is the logo, the browser tab's icon and the home screen's. To be looked at again.
+
+## A journey through the regions
+
+- Regions open one by one, with a starter to choose in each; every skill is home to two types, and says how many are
+  left there; each child chooses who keeps them company ([ADR-0005](adr/0005-pokemon.md)).
+- A place to learn without being asked: the times tables, to read and to cover up, and how each skill is done, with
+  as many solved examples as anyone wants. A new skill is there by itself; anything else is a page of its own.
+- The times tables are all 2nd year's.
+- One way in with Google ([ADR-0004](adr/0004-sign-in.md)).
 
 ## M4 Adapting, and the parent's view
 

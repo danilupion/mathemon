@@ -6,6 +6,9 @@ import { multiplication, timesTable } from '../exercises/arithmetic/multiplicati
 import { divisionWithRemainder } from '../exercises/arithmetic/remainder.js';
 import { subtraction } from '../exercises/arithmetic/subtraction.js';
 
+/** The tables with a level of their own in `times-tables`, in the order of its levels. */
+export const TIMES_TABLES: readonly number[] = [2, 10, 5, 3, 4, 6, 7, 8, 9];
+
 /** The four operations with whole numbers, and the times tables: what the first Mathemon had, and remainders. */
 export const operations: Topic = {
   id: 'operations',
@@ -17,7 +20,7 @@ export const operations: Topic = {
       id: 'addition',
       name: 'Sumas',
       requires: [],
-      pokemon: ['grass', 'fire', 'bug'],
+      pokemon: ['grass', 'bug'],
       // As in the first Mathemon.
       mascot: 1,
       levels: [
@@ -62,7 +65,7 @@ export const operations: Topic = {
       id: 'subtraction',
       name: 'Restas',
       requires: ['addition'],
-      pokemon: ['normal', 'flying', 'water'],
+      pokemon: ['water', 'ice'],
       // As in the first Mathemon.
       mascot: 7,
       levels: [
@@ -102,23 +105,18 @@ export const operations: Topic = {
       id: 'times-tables',
       name: 'Tablas de multiplicar',
       requires: ['addition'],
-      pokemon: ['ground', 'fighting', 'psychic', 'poison'],
+      pokemon: ['ground', 'rock'],
       // Dugtrio: three at a time.
       mascot: 51,
       levels: [
-        ...[2, 10, 5, 3, 4].map((table) => ({
+        ...TIMES_TABLES.map((table) => ({
           name: `Tabla del ${table}`,
           year: 2,
           exercises: [timesTable({ tables: [table] })],
         })),
-        ...[6, 7, 8, 9].map((table) => ({
-          name: `Tabla del ${table}`,
-          year: 3,
-          exercises: [timesTable({ tables: [table] })],
-        })),
         {
           name: 'Todas las tablas',
-          year: 3,
+          year: 2,
           exercises: [timesTable({ tables: [2, 3, 4, 5, 6, 7, 8, 9, 10] })],
         },
       ],
@@ -127,7 +125,7 @@ export const operations: Topic = {
       id: 'multiplication',
       name: 'Multiplicaciones',
       requires: ['times-tables'],
-      pokemon: ['ground', 'fighting', 'psychic', 'poison'],
+      pokemon: ['fire', 'fighting'],
       // As in the first Mathemon.
       mascot: 4,
       levels: [
@@ -162,7 +160,7 @@ export const operations: Topic = {
       id: 'division',
       name: 'Divisiones',
       requires: ['times-tables', 'subtraction'],
-      pokemon: ['rock', 'electric', 'steel', 'ghost', 'ice', 'dragon', 'fairy', 'dark'],
+      pokemon: ['electric', 'steel'],
       // As in the first Mathemon.
       mascot: 25,
       levels: [
@@ -197,7 +195,7 @@ export const operations: Topic = {
       id: 'division-with-remainder',
       name: 'Divisiones con resto',
       requires: ['division'],
-      pokemon: ['rock', 'ground', 'fighting', 'steel'],
+      pokemon: ['electric', 'normal'],
       // Pichu: the small one left over.
       mascot: 172,
       levels: [

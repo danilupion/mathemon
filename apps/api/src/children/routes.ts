@@ -27,7 +27,7 @@ const ownFamily = async (trx: Transaction<DB>): Promise<string> => {
 
 const COLUMNS = ['id', 'nickname', 'school_year'] as const;
 
-/** The family's children, or one of them, each with the last Pokémon they caught. */
+/** The family's children, or one of them, each with the Pokémon that keeps them company. */
 const readChildren = async (trx: Transaction<DB>, id?: string): Promise<ChildView[]> =>
   (
     await trx
@@ -36,6 +36,7 @@ const readChildren = async (trx: Transaction<DB>, id?: string): Promise<ChildVie
         'c.id',
         'c.nickname',
         'c.school_year',
+        'c.companion as chosen',
         eb
           .selectFrom('app.encounters as e')
           .select('e.species')
@@ -44,7 +45,7 @@ const readChildren = async (trx: Transaction<DB>, id?: string): Promise<ChildVie
           .where('e.caught', '=', true)
           .orderBy('e.met_at', 'desc')
           .limit(1)
-          .as('companion'),
+          .as('last_caught'),
       ])
       .$if(id !== undefined, (query) => query.where('c.id', '=', id ?? ''))
       .orderBy('c.id')
@@ -53,7 +54,7 @@ const readChildren = async (trx: Transaction<DB>, id?: string): Promise<ChildVie
     id: row.id,
     nickname: row.nickname,
     schoolYear: row.school_year,
-    companion: row.companion,
+    companion: row.chosen ?? row.last_caught,
   }));
 
 const readChild = async (trx: Transaction<DB>, id: string): Promise<ChildView> => {

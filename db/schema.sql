@@ -248,6 +248,8 @@ CREATE TABLE app.children (
     nickname text NOT NULL,
     school_year smallint NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    companion smallint,
+    CONSTRAINT children_companion_check CHECK ((companion > 0)),
     CONSTRAINT children_nickname_check CHECK (((nickname = btrim(nickname)) AND ((length(nickname) >= 1) AND (length(nickname) <= 30)))),
     CONSTRAINT children_school_year_check CHECK (((school_year >= 1) AND (school_year <= 10)))
 );
@@ -263,11 +265,15 @@ CREATE TABLE app.encounters (
     id uuid DEFAULT uuidv7() NOT NULL,
     family_id uuid NOT NULL,
     child_id uuid NOT NULL,
-    round_id uuid NOT NULL,
+    round_id uuid,
     species smallint NOT NULL,
     caught boolean NOT NULL,
     met_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT encounters_species_check CHECK ((species > 0))
+    starter_of text,
+    CONSTRAINT encounters_round_or_starter CHECK (((round_id IS NULL) = (starter_of IS NOT NULL))),
+    CONSTRAINT encounters_species_check CHECK ((species > 0)),
+    CONSTRAINT encounters_starter_is_caught CHECK (((starter_of IS NULL) OR caught)),
+    CONSTRAINT encounters_starter_of_check CHECK ((starter_of <> ''::text))
 );
 
 
@@ -511,6 +517,14 @@ ALTER TABLE ONLY app.children
 
 ALTER TABLE ONLY app.children
     ADD CONSTRAINT children_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: encounters encounters_one_starter; Type: CONSTRAINT; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY app.encounters
+    ADD CONSTRAINT encounters_one_starter UNIQUE (family_id, child_id, starter_of);
 
 
 --
@@ -763,6 +777,14 @@ ALTER TABLE ONLY app.attempts
 
 ALTER TABLE ONLY app.children
     ADD CONSTRAINT children_family_id_fkey FOREIGN KEY (family_id) REFERENCES app.families(id) ON DELETE CASCADE;
+
+
+--
+-- Name: encounters encounters_child_fkey; Type: FK CONSTRAINT; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY app.encounters
+    ADD CONSTRAINT encounters_child_fkey FOREIGN KEY (family_id, child_id) REFERENCES app.children(family_id, id) ON DELETE CASCADE;
 
 
 --
@@ -1093,6 +1115,13 @@ GRANT INSERT(school_year),UPDATE(school_year) ON TABLE app.children TO mathemon_
 
 
 --
+-- Name: COLUMN children.companion; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT UPDATE(companion) ON TABLE app.children TO mathemon_app;
+
+
+--
 -- Name: TABLE encounters; Type: ACL; Schema: app; Owner: mathemon_owner
 --
 
@@ -1132,6 +1161,13 @@ GRANT INSERT(species) ON TABLE app.encounters TO mathemon_app;
 --
 
 GRANT INSERT(caught) ON TABLE app.encounters TO mathemon_app;
+
+
+--
+-- Name: COLUMN encounters.starter_of; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT INSERT(starter_of) ON TABLE app.encounters TO mathemon_app;
 
 
 --

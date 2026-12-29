@@ -7,7 +7,7 @@ export interface ChildView {
   readonly id: string;
   readonly nickname: string;
   readonly schoolYear: number;
-  /** The number of the last Pokémon they caught, who keeps them company. */
+  /** The number of the Pokémon that keeps them company: the one they chose or else the last they caught. */
   readonly companion: number | null;
 }
 
@@ -38,6 +38,8 @@ export interface EncounterView {
   readonly species: number;
   readonly name: string;
   readonly caught: boolean;
+  /** The region that catching it has just opened, and the three to choose from there. */
+  readonly opened?: { readonly name: string; readonly starters: readonly number[] };
 }
 
 export interface RoundView {
@@ -80,6 +82,12 @@ export interface PokedexEntry {
   readonly species: number;
   readonly met: number;
   readonly caught: number;
+}
+
+export interface PokedexView {
+  readonly pokemon: readonly PokedexEntry[];
+  /** The region the child has reached and has yet to choose a starter in. */
+  readonly starterIn: string | null;
 }
 
 /** Who is signed in. */

@@ -28,7 +28,7 @@ export const decimals: Topic = {
       id: 'shaded-part',
       name: 'La parte coloreada',
       requires: [],
-      pokemon: ['fairy', 'normal', 'electric'],
+      pokemon: ['normal', 'fairy'],
       // Smeargle: it paints.
       mascot: 235,
       levels: [
@@ -40,7 +40,7 @@ export const decimals: Topic = {
       id: 'fractions-to-decimals',
       name: 'De fracción a decimal',
       requires: ['shaded-part', 'division'],
-      pokemon: ['water', 'ice', 'steel'],
+      pokemon: ['bug', 'flying'],
       // Caterpie, which turns into Butterfree.
       mascot: 10,
       levels: [
@@ -71,7 +71,7 @@ export const decimals: Topic = {
       id: 'decimals-to-fractions',
       name: 'De decimal a fracción',
       requires: ['fractions-to-decimals', 'equivalent-fractions'],
-      pokemon: ['flying', 'bug', 'poison'],
+      pokemon: ['bug', 'flying'],
       // Butterfree, which was Caterpie.
       mascot: 12,
       levels: [
@@ -91,7 +91,7 @@ export const decimals: Topic = {
       id: 'matching-decimals',
       name: 'Parejas, recta y tabla',
       requires: ['fractions-to-decimals'],
-      pokemon: ['fire', 'electric', 'grass'],
+      pokemon: ['electric', 'fairy'],
       // Plusle: always in a pair.
       mascot: 311,
       levels: [
@@ -112,7 +112,7 @@ export const decimals: Topic = {
       id: 'comparing-decimals',
       name: 'Comparar fracciones y decimales',
       requires: ['fractions-to-decimals', 'comparing-fractions'],
-      pokemon: ['fighting', 'rock', 'dark'],
+      pokemon: ['fighting', 'psychic'],
       // Meditite: balance.
       mascot: 307,
       levels: [
@@ -125,7 +125,7 @@ export const decimals: Topic = {
       id: 'decimal-problems',
       name: 'Problemas con fracciones y decimales',
       requires: ['fractions-to-decimals'],
-      pokemon: ['ground', 'psychic', 'dragon'],
+      pokemon: ['normal', 'dark'],
       // Meowth: coins.
       mascot: 52,
       levels: [

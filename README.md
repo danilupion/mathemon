@@ -38,7 +38,7 @@ once: `pnpm --filter @mathemon/e2e exec playwright install --only-shell chromium
    `generate` that turns them and a seeded `rng` into a prompt, a solution, the mistakes worth recognizing and a
    step-by-step explanation.
 2. List it in a skill's levels in `packages/domain/src/catalogue/`. A new skill, topic or subject is an entry there too,
-   with the Pokémon that stands for it.
+   with the two types of Pokémon that live there and the one that stands for it.
 
 The catalogue's tests then ask it hundreds of questions and check each one. See
 [ADR-0003](docs/adr/0003-exercises.md).

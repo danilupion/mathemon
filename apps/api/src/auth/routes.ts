@@ -8,8 +8,7 @@ import { visitorAddress } from './visitor.js';
 
 /** Where Google's visitors go once they're in, and where when they aren't, with `?error=`. */
 const FLOWS: Readonly<Record<SignInReason, Readonly<Record<string, unknown>>>> = {
-  signUp: { callbackURL: '/', errorCallbackURL: '/registro', requestSignUp: true },
-  signIn: { callbackURL: '/', errorCallbackURL: SIGN_IN_PAGE },
+  signIn: { callbackURL: '/', errorCallbackURL: SIGN_IN_PAGE, requestSignUp: true },
   deleteAccount: { callbackURL: '/familia/borrar', errorCallbackURL: '/familia/borrar' },
 };
 

@@ -18,6 +18,9 @@ export const newRoundSchema = z.strictObject({
   level: z.int().min(1).max(100),
 });
 
+/** A Pokémon chosen: as a region's starter, or to keep the child company. */
+export const speciesSchema = z.strictObject({ species: z.int().min(1).max(9999) });
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const newAttemptSchema = z.strictObject({
@@ -26,8 +29,8 @@ export const newAttemptSchema = z.strictObject({
   durationMs: z.int().min(0).max(DAY_MS),
 });
 
-/** Why someone goes to Google: only `signUp` makes an account, and `deleteAccount` asks who they are once more. */
+/** Why someone goes to Google: to get in, with an account made the first time, or to delete it. */
 export const signInSchema = z.strictObject({
-  reason: z.enum(['signUp', 'signIn', 'deleteAccount']),
+  reason: z.enum(['signIn', 'deleteAccount']),
 });
 export type SignInReason = z.infer<typeof signInSchema>['reason'];

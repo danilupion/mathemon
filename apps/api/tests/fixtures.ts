@@ -115,7 +115,7 @@ export const createHarness = () => {
   const goThrough = async (
     browser: Browser,
     person: Person,
-    reason: SignInReason = 'signUp',
+    reason: SignInReason = 'signIn',
   ): Promise<string | undefined> =>
     back(browser, google.approve(await toGoogle(browser, reason), person));
 
@@ -125,7 +125,7 @@ export const createHarness = () => {
     const email = newEmail();
     const location = await goThrough(browser, { email });
     if (location !== '/') {
-      throw new Error(`Signing up ended at ${location}`);
+      throw new Error(`Signing in ended at ${location}`);
     }
     return { ...browser, email };
   };

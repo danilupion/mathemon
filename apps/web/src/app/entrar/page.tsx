@@ -6,7 +6,7 @@ import { SignIn } from '@/auth/forms';
 import { errorIn, type Search } from '@/auth/search';
 
 export const generateMetadata = async (): Promise<Metadata> => ({
-  title: (await getTranslations('auth.signIn'))('title'),
+  title: (await getTranslations('auth'))('title'),
 });
 
 const SignInPage = async ({ searchParams }: Search) => (

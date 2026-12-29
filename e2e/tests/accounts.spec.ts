@@ -52,35 +52,41 @@ test('a family changes who plays, and deletes everything', async ({ page }) => {
   await expect(word).toHaveJSProperty('validity.valid', false);
   await word.fill('borrar');
   await page.getByRole('button', { name: 'Borrar la cuenta' }).click();
-  await expect(page.getByRole('link', { name: 'Crear una cuenta' })).toBeVisible();
-
-  await page.goto('/entrar');
-  await continueWithGoogle(page, email);
-  await expect(page.getByRole('main').getByRole('alert')).toHaveText(
-    'Todavía no hay ninguna cuenta con ese Google. Prueba con otro o crea una cuenta.',
-  );
+  await expect(page.getByRole('heading', { name: 'Practica lo del cole' })).toBeVisible();
 });
 
-test('a family leaves and comes back with the same Google', async ({ page }) => {
-  await page.goto('/registro');
+test('a family comes in the same way the first time and any other', async ({ page }) => {
+  await page.goto('/entrar');
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Continuar con Google' }).click();
-  // Not without saying they're an adult.
-  await expect(page).toHaveURL('/registro');
-  const email = await signUp(page, newEmail());
-  await page.goto('/familia');
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
-  await page.getByRole('main').getByRole('link', { name: 'Ya tengo cuenta' }).click();
-  await expectAccessible(page);
-
   await page.getByRole('button', { name: 'Continuar con Google' }).click();
   await page.getByRole('button', { name: 'Cancelar' }).click();
   await expect(page.getByRole('main').getByRole('alert')).toHaveText(
     'No has terminado de entrar con Google. Prueba otra vez cuando quieras.',
   );
   await expectAccessible(page);
+
+  // From the front page, straight to Google.
+  await page.goto('/');
+  const email = newEmail();
   await continueWithGoogle(page, email);
-  await expect(page.getByRole('heading', { name: 'Añade a quien va a jugar' })).toBeVisible();
+  await page.getByLabel('Apodo').fill('Peque');
+  await page.getByLabel('Curso').selectOption({ label: '1.º de Primaria' });
+  await page.getByRole('button', { name: 'Añadir' }).click();
+  // Not without saying they're an adult.
+  await expect(page.getByLabel('Soy mayor de edad')).toHaveJSProperty('validity.valid', false);
+  await addFirstChild(page, 'Peque', '1.º de Primaria');
+
+  await page.goto('/familia');
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('heading', { name: 'Practica lo del cole' })).toBeVisible();
+
+  // With the wrong Google there's an empty family, and a way back to theirs.
+  const other = await signUp(page);
+  await expect(page.getByText(`Has entrado con ${other}.`)).toBeVisible();
+  await page.getByRole('button', { name: 'Entrar con otra cuenta' }).click();
+  await expect(page).toHaveURL('/entrar');
+  await continueWithGoogle(page, email);
+  await expect(page.getByRole('link', { name: 'Peque' })).toBeVisible();
 });
 
 test('nothing is shown to someone who is not signed in, or is in another family', async ({

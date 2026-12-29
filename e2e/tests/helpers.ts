@@ -35,10 +35,9 @@ export const continueWithGoogle = async (page: Page, email: string): Promise<voi
   await page.getByRole('button', { name: 'Continuar' }).click();
 };
 
-/** Signs a new family up through the app, up to choosing who plays. */
+/** A new family's first time, up to adding who plays. */
 export const signUp = async (page: Page, email = newEmail()): Promise<string> => {
-  await page.goto('/registro');
-  await page.getByRole('checkbox').check();
+  await page.goto('/entrar');
   await continueWithGoogle(page, email);
   await expect(page.getByRole('heading', { name: 'Añade a quien va a jugar' })).toBeVisible();
   return email;
@@ -130,11 +129,28 @@ export const give = async (page: Page, answer: Answer): Promise<void> => {
   }
 };
 
+/** As if the child whose page this is had caught the first so many of Kanto. */
+export const catchFirst = async (page: Page, count: number): Promise<void> => {
+  await query(
+    `WITH played AS (
+       INSERT INTO app.rounds (family_id, child_id, kind)
+         SELECT family_id, id, 'practice' FROM app.children, generate_series(1, $2::int) WHERE id = $1
+         RETURNING family_id, child_id, id)
+     INSERT INTO app.encounters (family_id, child_id, round_id, species, caught)
+       SELECT family_id, child_id, id, row_number() OVER (), true FROM played`,
+    [new URL(page.url()).pathname.split('/')[2], count],
+  );
+};
+
+/** Adds who plays, and chooses their first Pokémon: Bulbasaur. */
 export const addFirstChild = async (page: Page, nickname: string, year: string): Promise<void> => {
   await page.getByLabel('Apodo').fill(nickname);
   await page.getByLabel('Curso').selectOption({ label: year });
+  await page.getByLabel('Soy mayor de edad').check();
   await page.getByRole('button', { name: 'Añadir' }).click();
   await page.getByRole('link', { name: nickname }).click();
+  await page.getByRole('button', { name: 'Bulbasaur' }).click();
+  await expect(page.getByText('¿Qué practicamos?')).toBeVisible();
   await expect(page.getByRole('heading', { name: `¡Hola, ${nickname}!` })).toBeVisible();
 };
 

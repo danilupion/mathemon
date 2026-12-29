@@ -1,15 +1,14 @@
 'use client';
 
 import type { SignInReason } from '@mathemon/domain/requests';
-import type { ComponentProps, PropsWithChildren, ReactNode } from 'react';
+import type { ComponentProps, PropsWithChildren } from 'react';
 
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
-import { css } from 'styled-system/css';
 
 import { ErrorNotice } from '@/ui/ErrorNotice';
+import { linkTo } from '@/ui/linkTo';
 import { NarrowPage } from '@/ui/Page';
-import { button, link, muted, stack } from '@/ui/styles';
+import { button, muted, stack } from '@/ui/styles';
 import { SubmitButton } from '@/ui/SubmitButton';
 
 import { postAuth, useSubmit } from './useSubmit';
@@ -81,45 +80,15 @@ export const GoogleForm = ({
   );
 };
 
-const linkTo = (href: string) => (text: ReactNode) => (
-  <Link href={href} className={link}>
-    {text}
-  </Link>
-);
-
-/** What Google sent the visitor back with, if they didn't get in. */
-interface Back {
-  error: string | undefined;
-}
-
-export const SignUp = ({ error }: Back) => {
-  const t = useTranslations('auth.signUp');
-  return (
-    <NarrowPage title={t('title')}>
-      <GoogleForm reason="signUp" error={error}>
-        <p>{t('text')}</p>
-        <label className={css({ display: 'flex', gap: '3', alignItems: 'flex-start' })}>
-          <input
-            type="checkbox"
-            required
-            className={css({ boxSize: '6', flexShrink: '0', mt: '0.5', accentColor: 'action' })}
-          />
-          <span>{t.rich('adult', { link: linkTo('/privacidad') })}</span>
-        </label>
-      </GoogleForm>
-      <p className={muted}>{t.rich('have', { link: linkTo('/entrar') })}</p>
-    </NarrowPage>
-  );
-};
-
-export const SignIn = ({ error }: Back) => {
-  const t = useTranslations('auth.signIn');
+/** The one way in, the first time and any other. `error` is what Google sent the visitor back with. */
+export const SignIn = ({ error }: { error: string | undefined }) => {
+  const t = useTranslations('auth');
   return (
     <NarrowPage title={t('title')}>
       <GoogleForm reason="signIn" error={error}>
         <p>{t('text')}</p>
       </GoogleForm>
-      <p className={muted}>{t.rich('none', { link: linkTo('/registro') })}</p>
+      <p className={muted}>{t.rich('keeps', { link: linkTo('/privacidad') })}</p>
     </NarrowPage>
   );
 };

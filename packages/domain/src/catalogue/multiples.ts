@@ -14,7 +14,7 @@ export const multiples: Topic = {
       id: 'lcm-gcd',
       name: 'm.c.m. y m.c.d.',
       requires: ['multiplication', 'division'],
-      pokemon: ['electric', 'steel', 'normal'],
+      pokemon: ['steel', 'psychic'],
       // Klink: gears, which meet again every so many turns.
       mascot: 599,
       levels: [
@@ -58,7 +58,7 @@ export const multiples: Topic = {
       id: 'lcm-gcd-problems',
       name: 'Problemas de m.c.m. y m.c.d.',
       requires: ['lcm-gcd'],
-      pokemon: ['psychic', 'ghost', 'dark'],
+      pokemon: ['bug', 'grass'],
       // Combee: cells that share their sides.
       mascot: 415,
       levels: [

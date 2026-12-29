@@ -57,13 +57,11 @@ test('a perfect round catches a Pokémon, and everything is kept', async ({ page
 
   await page.getByRole('link', { name: 'Peque' }).click();
   await page.getByRole('link', { name: 'Pokédex' }).click();
-  // Second-year exercises lead to Kanto and to Johto.
-  await expect(page.getByText(/^1 atrapado y 0 vistos, de (151|100)$/)).toBeVisible();
+  await expect(page.getByText('2 atrapados y 0 vistos, de 151')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('Atrapado');
   await expectAccessible(page);
-  await page.getByRole('link', { name: 'Hoenn 0/135' }).click();
-  await expect(page.getByText('Los de Hoenn aparecen con ejercicios de 3.º')).toBeVisible();
-  await expect(page.getByText('Desconocido')).toHaveCount(135);
+  await expect(page.getByText('Atrapa 49 más de Kanto para llegar a Johto.')).toBeVisible();
+  await expect(page.getByText('Desconocido')).toHaveCount(149);
 });
 
 test('a wrong answer gets a second try, then the solution, and the Pokémon flees', async ({

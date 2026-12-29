@@ -26,9 +26,9 @@ export interface Skill {
   readonly name: string;
   /** Skills to have started first. */
   readonly requires: readonly string[];
-  /** The main types of the Pokémon its rounds lead to. Skills may share them. */
-  readonly pokemon: readonly PokemonType[];
-  /** The number of the Pokémon that stands for it. */
+  /** The two types of Pokémon its rounds lead to, mostly. Skills may share them. */
+  readonly pokemon: readonly [PokemonType, PokemonType];
+  /** The number of the Pokémon that stands for it, which is mainly of the first type. */
   readonly mascot: number;
   readonly levels: readonly Level[];
 }

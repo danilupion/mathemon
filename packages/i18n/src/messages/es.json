@@ -12,9 +12,7 @@
   "landing": {
     "title": "Practica lo del cole y atrapa Pokémon",
     "text": "Rondas cortas de ejercicios, con la solución explicada paso a paso. Si aciertas los diez, el Pokémon es tuyo.",
-    "signUp": "Crear una cuenta",
-    "signIn": "Ya tengo cuenta",
-    "adults": "La cuenta la crea una persona adulta con su cuenta de Google, y añade a sus hijos con un apodo y su curso. Es gratis y no tiene anuncios.",
+    "adults": "Entra una persona adulta con su cuenta de Google y añade a sus hijos con un apodo y su curso. Es gratis, no tiene anuncios y guarda <link>lo justo</link>.",
     "keepsTitle": "Todo queda guardado",
     "keeps": "Cada ejercicio y cada respuesta, para repasar los fallos y ver qué cuesta más.",
     "hintsTitle": "Explica los fallos",
@@ -24,17 +22,9 @@
   },
   "auth": {
     "google": "Continuar con Google",
-    "signUp": {
-      "title": "Crear una cuenta",
-      "text": "Se entra con una cuenta de Google. De ella guardamos el correo; tu nombre y tu foto, no.",
-      "adult": "Soy mayor de edad y he leído la <link>información de privacidad</link>.",
-      "have": "¿Ya tienes cuenta? <link>Entra</link>"
-    },
-    "signIn": {
-      "title": "Entrar",
-      "text": "Elige la cuenta de Google con la que te registraste.",
-      "none": "¿No tienes cuenta? <link>Crea una</link>"
-    }
+    "title": "Entrar",
+    "text": "Entra una persona adulta con su cuenta de Google. La primera vez se crea la cuenta de la familia.",
+    "keeps": "De Google guardamos el correo; tu nombre y tu foto, no. <link>Qué guardamos</link>"
   },
   "family": {
     "who": "¿Quién juega?",
@@ -42,6 +32,8 @@
     "children": "Niños y niñas",
     "first": "Añade a quien va a jugar",
     "firstText": "Solo hace falta un apodo y su curso. El curso dice por dónde empezar; se puede cambiar cuando quieras.",
+    "adult": "Soy mayor de edad y he leído la <link>información de privacidad</link>.",
+    "otherAccount": "Entrar con otra cuenta",
     "add": "Añadir",
     "addTitle": "Añadir a alguien",
     "edit": "Cambiar",
@@ -80,7 +72,31 @@
     "laterText": "Esto se da en cursos siguientes, pero puedes probarlo.",
     "pokedex": "Pokédex",
     "history": "Historial",
+    "learn": "Aprender",
+    "left": "{left, plural, =0 {¡Los tienes todos!} other {# por atrapar}}",
+    "toNext": "{left, plural, one {Te falta 1} other {Te faltan #}} de {here} para ir a {region}",
     "change": "Cambiar de jugador"
+  },
+  "starters": {
+    "choose": "¡Has llegado a {region}! Elige con quién empiezas."
+  },
+  "learn": {
+    "title": "Aprender",
+    "text": "Aquí nadie pregunta: mira, lee y repite.",
+    "tables": "Tablas de multiplicar",
+    "chooseTable": "¿Qué tabla miramos?",
+    "table": "Tabla del {table}",
+    "tableOf": "Tabla del",
+    "otherTables": "Otras tablas",
+    "cover": "Tapar los resultados",
+    "uncover": "Destapar todos",
+    "show": "Destapar {question}",
+    "howTo": "Cómo se hace: {topic}",
+    "levels": "Niveles",
+    "level": "Nivel {level}: {name}",
+    "how": "Cómo se hace",
+    "another": "Otro ejemplo",
+    "practise": "Practicar"
   },
   "round": {
     "progress": "Pregunta {position} de {total}",
@@ -111,6 +127,9 @@
     "fled": "{name} se ha escapado",
     "caughtText": "Has acertado las {total}. Ya está en tu Pokédex.",
     "fledText": "Has acertado {solved} de {total}. Acierta todas y lo atraparás.",
+    "opened": "¡Se abre {region}!",
+    "openedText": "Hay Pokémon nuevos, y uno de estos tres se va contigo.",
+    "chooseStarter": "Elegir a uno",
     "again": "Otra ronda",
     "harder": "Subir al nivel {level}",
     "review": "Repasar las respuestas",
@@ -139,11 +158,16 @@
     "title": "Pokédex",
     "stats": "{caught, plural, one {# atrapado} other {# atrapados}} y {seen, plural, one {# visto} other {# vistos}}, de {total}",
     "regions": "Regiones",
-    "regionYear": "Los de {name} aparecen con ejercicios de {year} en adelante.",
-    "families": "Las evoluciones aparecen cuando ya tienes al anterior.",
+    "next": "Atrapa {left} más de {here} para llegar a {region}.",
+    "families": "Las evoluciones aparecen cuando ya tienes al anterior. Toca a uno que tengas para que te acompañe.",
     "unknown": "Desconocido",
     "caughtTimes": "{count, plural, one {Atrapado} other {Atrapado # veces}}",
-    "seenLabel": "Visto"
+    "seenLabel": "Visto",
+    "companion": "Te acompaña",
+    "number": "N.º {number}, de {region}",
+    "notYet": "Lo has visto, pero se escapó.",
+    "accompany": "¡Que me acompañe!",
+    "accompanies": "Acompaña a {nickname}"
   },
   "privacy": {
     "title": "Privacidad",
@@ -151,7 +175,7 @@
     "accountTitle": "De la persona adulta",
     "account": "Su correo y el número de su cuenta de Google, que es con lo que entra; ni su nombre, ni su foto, ni nada más que tenga en Google. Mientras hay una sesión abierta, también la dirección IP y el navegador desde los que se entró, por seguridad, y durante un día como mucho, cuántas veces se intentó entrar desde cada dirección.",
     "childTitle": "De cada niño o niña",
-    "child": "Un apodo, su curso, los ejercicios que hace, lo que responde y cuánto tarda, y los Pokémon que encuentra. Nada más: ni nombre completo, ni fecha de nacimiento, ni fotos, ni colegio.",
+    "child": "Un apodo, su curso, los ejercicios que hace, lo que responde y cuánto tarda, y los Pokémon que encuentra y elige. Nada más: ni nombre completo, ni fecha de nacimiento, ni fotos, ni colegio.",
     "useTitle": "Para qué",
     "use": "Para guardar su progreso y enseñárselo a él y a su familia. No hay anuncios ni herramientas de seguimiento, y no se comparte ni se vende nada. Solo hay dos cookies: la que mantiene abierta la sesión y otra que dura unos minutos, mientras entras con Google.",
     "googleTitle": "Qué sabe Google",
@@ -165,7 +189,7 @@
   },
   "errors": {
     "access_denied": "No has terminado de entrar con Google. Prueba otra vez cuando quieras.",
-    "signup_disabled": "Todavía no hay ninguna cuenta con ese Google. Prueba con otro o crea una cuenta.",
+    "signup_disabled": "No hay ninguna cuenta con ese Google. Prueba con otro.",
     "account_not_linked": "Ese correo ya es de otra cuenta. Entra con el Google con el que la creaste.",
     "state_mismatch": "Ha pasado demasiado tiempo. Prueba otra vez.",
     "SESSION_EXPIRED": "Ha pasado un rato desde que entraste. Vuelve a cargar la página para entrar otra vez con Google.",

@@ -89,6 +89,9 @@ export const newAccount = async (client: pg.Client): Promise<string> => {
 export const MEET = `INSERT INTO app.encounters (family_id, child_id, round_id, species, caught)
   VALUES ($1, $2, $3, 25, true)`;
 
+export const CHOOSE = `INSERT INTO app.encounters (family_id, child_id, starter_of, species, caught)
+  VALUES ($1, $2, $3, 1, true)`;
+
 /** A new account with its family, a child, and a round with one question; the transaction is left acting for it. */
 export const newPlayer = async (client: pg.Client, nickname = 'Peque'): Promise<Player> => {
   const user = await newAccount(client);

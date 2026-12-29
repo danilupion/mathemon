@@ -1,12 +1,6 @@
 import type { DB } from '@mathemon/db/generated/db';
 import type { Skill } from '@mathemon/domain/skills';
-import type {
-  EncounterView,
-  HistoryPage,
-  PokedexEntry,
-  QuestionView,
-  RoundView,
-} from '@mathemon/domain/views';
+import type { EncounterView, HistoryPage, QuestionView, RoundView } from '@mathemon/domain/views';
 import type { Transaction } from 'kysely';
 
 import { blockSchema } from '@mathemon/domain/content';
@@ -21,12 +15,14 @@ import {
   solutionSchema,
   type Verdict,
 } from '@mathemon/domain/grading';
-import { meetPokemon } from '@mathemon/domain/pokemon/encounter';
+import { effortOf, meetPokemon } from '@mathemon/domain/pokemon/encounter';
+import { journeyOf } from '@mathemon/domain/pokemon/regions';
 import { speciesOf } from '@mathemon/domain/pokemon/species';
 import { createRound, questionState, ROUND_SIZE, triesFor } from '@mathemon/domain/round';
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 
+import { caughtBy } from '../children/pokemon.js';
 import { Refusal } from '../refusal.js';
 
 type Trx = Transaction<DB>;
@@ -209,11 +205,29 @@ export const answerQuestion = async (
   return question.round_id;
 };
 
+/** How many rounds a child got all right at a round's level of its skill, or at a higher one. */
+const perfectRounds = async (
+  trx: Trx,
+  child: string,
+  { skill, level }: Pick<RoundView, 'skill' | 'level'>,
+): Promise<number> => {
+  const { rounds } = await trx
+    .selectFrom('app.encounters as e')
+    .innerJoin('app.questions as q', 'q.round_id', 'e.round_id')
+    .select((eb) => eb.fn.count<string>('e.round_id').distinct().as('rounds'))
+    .where('e.child_id', '=', child)
+    .where('e.caught', '=', true)
+    .where('q.skill', '=', skill)
+    .where('q.level', '>=', level)
+    .executeTakeFirstOrThrow();
+  return Number(rounds);
+};
+
 /** Ends a round whose questions are all closed: a Pokémon turns up, caught if every one was solved. */
 export const finishRound = async (
   trx: Trx,
   round: RoundView,
-  owner: Owner,
+  owner: Owner & { school_year: number },
   skill: Skill,
 ): Promise<EncounterView> => {
   await trx
@@ -221,25 +235,35 @@ export const finishRound = async (
     .set({ finished_at: sql<Date>`now()` })
     .where('id', '=', round.id)
     .execute();
-  const caught = await trx
-    .selectFrom('app.encounters')
-    .select('species')
-    .distinct()
-    .where('child_id', '=', owner.child_id)
-    .where('caught', '=', true)
-    .execute();
+  const caught = await caughtBy(trx, owner.child_id);
   const { number: species } = meetPokemon({
     skill,
-    level: round.level,
-    caught: new Set(caught.map((row) => row.species)),
+    effort: effortOf({
+      skill,
+      level: round.level,
+      schoolYear: owner.school_year,
+      perfect: await perfectRounds(trx, owner.child_id, round),
+    }),
+    caught,
     seed: randomUUID(),
   });
   const isCaught = round.questions.every(({ solved }) => solved);
   await trx
     .insertInto('app.encounters')
-    .values({ ...owner, round_id: round.id, species, caught: isCaught })
+    .values({
+      family_id: owner.family_id,
+      child_id: owner.child_id,
+      round_id: round.id,
+      species,
+      caught: isCaught,
+    })
     .execute();
-  return encounterView(species, isCaught);
+  const before = journeyOf(caught).here;
+  const { here } = journeyOf(isCaught ? new Set([...caught, species]) : caught);
+  return {
+    ...encounterView(species, isCaught),
+    ...(here === before ? {} : { opened: { name: here.name, starters: here.starters } }),
+  };
 };
 
 const PAGE = 20;
@@ -297,18 +321,3 @@ export const readHistory = async (
     next: rows.length > PAGE ? (page.at(-1)?.id ?? null) : null,
   };
 };
-
-export const readPokedex = async (trx: Trx, child: string): Promise<PokedexEntry[]> =>
-  (
-    await trx
-      .selectFrom('app.encounters')
-      .where('child_id', '=', child)
-      .groupBy('species')
-      .select((eb) => [
-        'species',
-        eb.fn.countAll<string>().as('met'),
-        eb.fn.countAll<string>().filterWhere('caught', '=', true).as('caught'),
-      ])
-      .orderBy('species')
-      .execute()
-  ).map(({ species, met, caught }) => ({ species, met: Number(met), caught: Number(caught) }));

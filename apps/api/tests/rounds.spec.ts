@@ -2,7 +2,7 @@ import type {
   AnsweredView,
   ChildView,
   HistoryPage,
-  PokedexEntry,
+  PokedexView,
   QuestionView,
   RoundView,
 } from '@mathemon/domain/views';
@@ -184,9 +184,9 @@ describe('a round', () => {
         encounter,
       },
     ]);
-    const { pokemon } = (await browser.send('GET', `/api/children/${child}/pokedex`)).json<{
-      pokemon: PokedexEntry[];
-    }>();
+    const { pokemon } = (
+      await browser.send('GET', `/api/children/${child}/pokedex`)
+    ).json<PokedexView>();
     expect(pokemon).toEqual([{ species: encounter?.species, met: 1, caught: 1 }]);
 
     const reviewed = (await browser.send('GET', `/api/rounds/${round.id}`)).json<RoundView>();
@@ -206,9 +206,9 @@ describe('a round', () => {
     await answer(browser, failed, '1');
     const answered = await play(browser, { ...round, questions: others });
     expect(answered.at(-1)?.encounter?.caught).toBe(false);
-    const { pokemon } = (await browser.send('GET', `/api/children/${child}/pokedex`)).json<{
-      pokemon: PokedexEntry[];
-    }>();
+    const { pokemon } = (
+      await browser.send('GET', `/api/children/${child}/pokedex`)
+    ).json<PokedexView>();
     expect(pokemon).toMatchObject([{ met: 1, caught: 0 }]);
   });
 
@@ -306,20 +306,97 @@ describe('each kind of answer', () => {
 });
 
 describe('the Pokémon', () => {
-  it('come from the regions of the school year of the exercise', async () => {
+  const pokedexOf = async (browser: Browser, child: string) =>
+    (await browser.send('GET', `/api/children/${child}/pokedex`)).json<PokedexView>();
+  const companionOf = async (browser: Browser, child: string) =>
+    (await browser.send('GET', `/api/children/${child}`)).json<ChildView>().companion;
+  const choose = async (browser: Browser, child: string, species: number) =>
+    browser.send('POST', `/api/children/${child}/starter`, { species });
+  const accompany = async (browser: Browser, child: string, species: number) =>
+    browser.send('PUT', `/api/children/${child}/companion`, { species });
+  const catchOne = async (browser: Browser, child: string) =>
+    (await play(browser, (await start(browser, child, 'addition', 1)).json<RoundView>())).at(-1)
+      ?.encounter;
+
+  it('start with one of three, who keeps the child company', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser);
+    expect(await pokedexOf(browser, child)).toEqual({ pokemon: [], starterIn: 'kanto' });
+    for (const species of [25, 152, 0, '4']) {
+      const response = await browser.send('POST', `/api/children/${child}/starter`, { species });
+      expect([response.statusCode, response.json()], String(species)).toEqual([
+        400,
+        { error: 'invalid' },
+      ]);
+    }
+    const chosen = await choose(browser, child, 4);
+    expect(chosen.statusCode).toBe(201);
+    expect(chosen.json()).toEqual({
+      pokemon: [{ species: 4, met: 1, caught: 1 }],
+      starterIn: null,
+    });
+    expect(await companionOf(browser, child)).toBe(4);
+    // Only one of them.
+    expect((await choose(browser, child, 7)).statusCode).toBe(400);
+  });
+
+  it('are chosen once, even with two taps', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser);
+    const answers = await Promise.all([choose(browser, child, 1), choose(browser, child, 7)]);
+    expect(answers.filter(({ statusCode }) => statusCode === 201)).toHaveLength(1);
+    expect((await pokedexOf(browser, child)).pokemon).toHaveLength(1);
+  });
+
+  it('are all from Kanto at first, none twice, and any caught can keep the child company', async () => {
     const browser = await harness.family();
     const child = await addChild(browser, 'Peque', 1);
     const met: number[] = [];
     for (let index = 0; index < 5; index += 1) {
-      const round = (await start(browser, child, 'addition', 1)).json<RoundView>();
-      met.push((await play(browser, round)).at(-1)?.encounter?.species ?? 0);
+      met.push((await catchOne(browser, child))?.species ?? 0);
     }
     expect(met.every((species) => species >= 1 && species <= 151)).toBe(true);
-    // None twice while there are others to meet.
     expect(new Set(met).size).toBe(5);
-    // The last one caught keeps the child company.
-    const { companion } = (await browser.send('GET', `/api/children/${child}`)).json<ChildView>();
-    expect(companion).toBe(met.at(-1));
+    // The last one caught, until one is chosen.
+    expect(await companionOf(browser, child)).toBe(met.at(-1));
+    expect((await accompany(browser, child, met[0] ?? 0)).statusCode).toBe(200);
+    expect(await companionOf(browser, child)).toBe(met[0]);
+    await catchOne(browser, child);
+    expect(await companionOf(browser, child)).toBe(met[0]);
+    expect((await accompany(browser, child, 151)).statusCode).toBe(400);
+    expect(await companionOf(browser, child)).toBe(met[0]);
+  });
+
+  it('open the next region with a third of one, and its starters', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser);
+    // As if they had caught the first fifty.
+    await harness.query(
+      `WITH played AS (
+         INSERT INTO app.rounds (family_id, child_id, kind)
+           SELECT family_id, id, 'practice' FROM app.children, generate_series(1, 50) WHERE id = $1
+           RETURNING family_id, child_id, id)
+       INSERT INTO app.encounters (family_id, child_id, round_id, species, caught)
+         SELECT family_id, child_id, id, row_number() OVER (), true FROM played`,
+      [child],
+    );
+    const last = await catchOne(browser, child);
+    expect(last).toMatchObject({
+      caught: true,
+      opened: { name: 'Johto', starters: [152, 155, 158] },
+    });
+    expect((await catchOne(browser, child))?.opened).toBeUndefined();
+    // Whoever hasn't chosen Kanto's does so first.
+    expect((await pokedexOf(browser, child)).starterIn).toBe('kanto');
+    expect((await choose(browser, child, 1)).json()).toMatchObject({ starterIn: 'johto' });
+    expect((await choose(browser, child, 155)).json()).toMatchObject({ starterIn: null });
+  });
+
+  it("are nobody else's to choose", async () => {
+    const child = await addChild(await harness.family());
+    const leo = await harness.family();
+    expect((await choose(leo, child, 1)).statusCode).toBe(404);
+    expect((await accompany(leo, child, 1)).statusCode).toBe(404);
   });
 });
 

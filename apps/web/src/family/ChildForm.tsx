@@ -13,12 +13,24 @@ import { callApi } from '@/api-client';
 import { Form } from '@/auth/forms';
 import { useSubmit } from '@/auth/useSubmit';
 import { Field } from '@/ui/Field';
+import { linkTo } from '@/ui/linkTo';
 import { control, stack } from '@/ui/styles';
 
 const YEARS = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, index) => FIRST_YEAR + index);
 
-/** Adds a child, or changes one. */
-export const ChildForm = ({ child, onDone }: { child?: ChildView; onDone?: () => void }) => {
+/**
+ * Adds a child, or changes one. The `first` one is where an adult says they are one, and that they know what's kept:
+ * before it there's nothing of any child's.
+ */
+export const ChildForm = ({
+  child,
+  first = false,
+  onDone,
+}: {
+  child?: ChildView;
+  first?: boolean;
+  onDone?: () => void;
+}) => {
   const t = useTranslations('family');
   const router = useRouter();
   const yearId = useId();
@@ -65,6 +77,16 @@ export const ChildForm = ({ child, onDone }: { child?: ChildView; onDone?: () =>
           ))}
         </select>
       </div>
+      {first && (
+        <label className={css({ display: 'flex', gap: '3', alignItems: 'flex-start' })}>
+          <input
+            type="checkbox"
+            required
+            className={css({ boxSize: '6', flexShrink: '0', mt: '0.5', accentColor: 'action' })}
+          />
+          <span>{t.rich('adult', { link: linkTo('/privacidad') })}</span>
+        </label>
+      )}
     </Form>
   );
 };

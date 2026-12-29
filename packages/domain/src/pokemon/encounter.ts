@@ -1,24 +1,29 @@
-import type { Skill } from '../skills.js';
+import type { PokemonType } from './species-rows.js';
 
 import { type Rng, seededRng } from '../random.js';
-import { isFrom, type Region, regionsUpTo, speciesFrom } from './regions.js';
+import { type Skill, startingLevel } from '../skills.js';
+import { caughtFrom, isFrom, journeyOf, type Region, speciesFrom } from './regions.js';
 import { SPECIES, type Species } from './species.js';
 
 /** The part of a region to have caught before its legendary ones turn up. */
 const LEGENDARY_AFTER = 0.5;
 
+/** The part of the encounters that are where the child is, and not in a region they've been through. */
+const HERE = 0.75;
+
+/** The part of the encounters that are with one passing by, of any type. */
+const VISITORS = 0.25;
+
 /**
  * The Pokémon that can turn up in some regions for a child who has `caught` these: a family always comes in order, so
  * an evolved one waits for the one before it. A baby that came in a later generation (Pichu) keeps nobody waiting until
- * its region is reached. Legendary ones wait for half of their region.
+ * its region is open. Legendary ones wait for half of their region.
  */
 export const wildPokemon = (regions: readonly Region[], caught: ReadonlySet<number>): Species[] => {
   const legendaryIn = new Set(
-    regions.filter((region) => {
-      const own = speciesFrom(region);
-      const have = own.filter(({ number }) => caught.has(number)).length;
-      return have >= own.length * LEGENDARY_AFTER;
-    }),
+    regions.filter(
+      (region) => caughtFrom(region, caught) >= speciesFrom(region).length * LEGENDARY_AFTER,
+    ),
   );
   return SPECIES.filter(({ number, evolvesFrom, legendary }) => {
     const region = regions.find((candidate) => isFrom(candidate, number));
@@ -31,17 +36,54 @@ export const wildPokemon = (regions: readonly Region[], caught: ReadonlySet<numb
   });
 };
 
+const isOfType = ({ types }: Species, wanted: readonly PokemonType[]): boolean =>
+  types.some((type) => wanted.includes(type));
+
+/** How many a child has yet to catch where a skill's Pokémon live, in the regions open to them. */
+export const leftToCatch = (skill: Skill, caught: ReadonlySet<number>): number =>
+  journeyOf(caught)
+    .open.flatMap(speciesFrom)
+    .filter((species) => isOfType(species, skill.pokemon) && !caught.has(species.number)).length;
+
+/** How hard a level is for a child: never for everyone. */
+export type Effort = 'easy' | 'own' | 'hard';
+
+/** The perfect rounds after which a level below the child's own has nothing new to teach. */
+const MASTERED = 3;
+
+/**
+ * A level is a child's own from the one they start a skill at in their school year. One below it is easy, but only once
+ * they've shown it is: whoever needs it goes just as far with it.
+ */
+export const effortOf = ({
+  skill,
+  level,
+  schoolYear,
+  perfect,
+}: {
+  skill: Skill;
+  level: number;
+  schoolYear: number;
+  /** Their rounds with every answer right at this level of the skill, or a higher one. */
+  perfect: number;
+}): Effort => {
+  const own = startingLevel(skill, schoolYear);
+  if (own === undefined || level > own) {
+    return 'hard';
+  }
+  return level < own && perfect >= MASTERED ? 'easy' : 'own';
+};
+
 export interface MeetOptions {
   readonly skill: Skill;
-  /** Counted from 1. */
-  readonly level: number;
+  readonly effort: Effort;
   /** The numbers of those the child has caught. */
   readonly caught: ReadonlySet<number>;
   readonly seed: string;
 }
 
-/** How much likelier an evolved one is than a family's first, in each third of a skill's levels. */
-const EVOLVED_WEIGHTS = [1, 2, 3] as const;
+/** How much likelier an evolved one is than a family's first. */
+const EVOLVED_WEIGHTS: Readonly<Record<Effort, number>> = { easy: 1, own: 1, hard: 3 };
 
 const pickOne = (candidates: readonly Species[], evolvedWeight: number, rng: Rng): Species =>
   rng.pick(
@@ -51,34 +93,34 @@ const pickOne = (candidates: readonly Species[], evolvedWeight: number, rng: Rng
   );
 
 /**
- * Which one turns up after a round. Half of the time it comes from the region of the level's school year, and otherwise
- * from an earlier one, so harder exercises go further and never lose what easier ones give. One the child doesn't have
- * comes before any they do, and among those, the skill's own types come first.
+ * Which one turns up after a round. Most live where the skill's types do, in the region where the child is; some come
+ * from regions they've been through, and some are of any type, just passing by. One they don't have comes before any
+ * they do. What's easy for them only leads back to earlier regions, and never opens a new one.
  */
-export const meetPokemon = ({ skill, level, caught, seed }: MeetOptions): Species => {
-  const year = skill.levels[level - 1]?.year;
-  if (year === undefined) {
-    throw new RangeError(`${skill.id} has no level ${level}`);
-  }
+export const meetPokemon = ({ skill, effort, caught, seed }: MeetOptions): Species => {
   const rng = seededRng(seed);
-  const regions = regionsUpTo(year);
-  const own = regions.at(-1);
-  const wild = wildPokemon(regions, caught);
-  const ownFirst = rng.int(0, 1) === 0;
-  const inTurn = (species: readonly Species[]): (readonly Species[])[] => {
-    const here = species.filter(({ number }) => own !== undefined && isFrom(own, number));
-    const before = species.filter((candidate) => !here.includes(candidate));
-    return ownFirst ? [here, before] : [before, here];
-  };
-  const isTyped = ({ types }: Species): boolean => skill.pokemon.includes(types[0]);
-  const fresh = wild.filter(({ number }) => !caught.has(number));
-  const candidates = [
-    ...inTurn(fresh.filter(isTyped)),
-    ...inTurn(fresh),
-    ...inTurn(wild.filter(isTyped)),
-    wild,
-  ].find((group) => group.length > 0);
+  const { open, here, next } = journeyOf(caught);
+  const isHere = ({ number }: Species): boolean => isFrom(here, number);
+  const wild = wildPokemon(open, caught);
+  const isNewAllowed = (species: Species): boolean =>
+    effort !== 'easy' || !isHere(species) || (open.length === 1 && next?.left !== 1);
+  const fresh = wild.filter((species) => !caught.has(species.number) && isNewAllowed(species));
 
-  const third = Math.min(2, Math.floor((3 * (level - 1)) / Math.max(skill.levels.length - 1, 1)));
-  return pickOne(candidates ?? [], EVOLVED_WEIGHTS[third] ?? 1, rng);
+  const isHereFirst = rng.int(1, 100) <= 100 * HERE;
+  const isVisitor = rng.int(1, 100) <= 100 * VISITORS;
+  const inTurn = (species: readonly Species[]): (readonly Species[])[] => {
+    const parts = [species.filter(isHere), species.filter((each) => !isHere(each))];
+    return isHereFirst ? parts : parts.toReversed();
+  };
+  const atHome = (species: readonly Species[]): Species[] =>
+    species.filter((each) => isOfType(each, skill.pokemon));
+
+  const known = wild.filter(({ number }) => caught.has(number));
+  const candidates = [
+    ...(isVisitor ? [] : inTurn(atHome(fresh))),
+    ...inTurn(fresh),
+    ...inTurn(atHome(known)),
+    known,
+  ].find((group) => group.length > 0);
+  return pickOne(candidates ?? wild, EVOLVED_WEIGHTS[effort], rng);
 };

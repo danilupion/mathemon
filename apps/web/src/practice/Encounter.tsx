@@ -9,7 +9,7 @@ import { css, cx } from 'styled-system/css';
 
 import { PokemonImage } from '@/pokedex/PokemonImage';
 import { Meadow } from '@/ui/Meadow';
-import { button, card, stack, title } from '@/ui/styles';
+import { button, card, stack, subtitle, title } from '@/ui/styles';
 
 import type { RoundNames } from './Round';
 
@@ -17,7 +17,7 @@ import { StartRound } from './StartRound';
 
 /** What turned up at the end of a round, and where to go from there. */
 export const Encounter = ({
-  encounter: { species, name, caught },
+  encounter: { species, name, caught, opened },
   questions,
   round,
   names,
@@ -58,10 +58,44 @@ export const Encounter = ({
         {t(caught ? 'caught' : 'fled', { name })}
       </h1>
       <p>{caught ? t('caughtText', { total }) : t('fledText', { solved, total })}</p>
+      {opened && (
+        <section
+          aria-labelledby="opened"
+          className={cx(
+            stack(),
+            css({
+              w: 'full',
+              alignItems: 'center',
+              p: '5',
+              borderRadius: '2xl',
+              bg: 'sunken',
+              animation: 'arrive 0.6s 0.8s ease-out backwards',
+            }),
+          )}
+        >
+          <h2 id="opened" className={subtitle}>
+            {t('opened', { region: opened.name })}
+          </h2>
+          <div className={css({ display: 'flex', w: 'full', justifyContent: 'center', gap: '2' })}>
+            {opened.starters.map((starter) => (
+              <PokemonImage
+                key={starter}
+                species={starter}
+                alt=""
+                className={css({ minW: '0', flex: '1', maxW: '32' })}
+              />
+            ))}
+          </div>
+          <p>{t('openedText')}</p>
+          <Link href={`/jugar/${round.childId}`} className={button({ size: 'lg' })}>
+            {t('chooseStarter')}
+          </Link>
+        </section>
+      )}
       <div
         className={css({ display: 'flex', flexWrap: 'wrap', gap: '3', justifyContent: 'center' })}
       >
-        <StartRound {...choice} level={round.level}>
+        <StartRound {...choice} level={round.level} look={opened ? 'outline' : 'solid'}>
           {t('again')}
         </StartRound>
         {caught && names.nextLevel !== undefined && (

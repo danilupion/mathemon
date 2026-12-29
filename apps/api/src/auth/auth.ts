@@ -51,7 +51,7 @@ const instance = ({ pool, secret, appOrigin, google }: AuthOptions) =>
         disableDefaultScope: true,
         scope: ['openid', 'email'],
         includeGrantedScopes: false,
-        // An account is made only from the sign-up page, where an adult says they are one.
+        // An account is made the first time someone signs in, and never on the way to deleting one.
         disableImplicitSignUp: true,
         // A family's tablet may have several accounts: it always asks which.
         prompt: 'select_account',

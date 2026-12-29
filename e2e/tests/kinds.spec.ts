@@ -145,7 +145,9 @@ test('the page of a child in sixth year', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Cerrar' }).click();
   await page.goBack();
   await page.getByRole('link', { name: 'Pokédex' }).click();
-  await expect(page.getByRole('navigation', { name: 'Regiones' }).getByRole('link')).toHaveCount(6);
+  await expect(page.getByRole('navigation', { name: 'Regiones' }).getByRole('link')).toHaveText([
+    'Kanto1/151',
+  ]);
   await expectAccessible(page);
   await page.screenshot({ path: info.outputPath('pokedex.png') });
 });

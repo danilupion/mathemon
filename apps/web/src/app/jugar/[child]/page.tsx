@@ -1,10 +1,16 @@
 import type { Metadata } from 'next';
 
+import { journeyOf, REGIONS } from '@mathemon/domain/pokemon/regions';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { css, cx } from 'styled-system/css';
 
-import { getChild } from '@/data';
+import { getChild, getPokedex } from '@/data';
+import { TEACHER } from '@/learn/teacher';
+import { caughtOf } from '@/pokedex/caught';
+import { GUIDE } from '@/pokedex/guide';
+import { PokemonImage } from '@/pokedex/PokemonImage';
+import { Starters } from '@/pokedex/Starters';
 import { Later, SkillTile, TopicTile } from '@/practice/Tiles';
 import { topicsFor } from '@/practice/topics';
 import { Ball } from '@/ui/Ball';
@@ -16,9 +22,6 @@ export const generateMetadata = async ({
 }: PageProps<'/jugar/[child]'>): Promise<Metadata> => ({
   title: (await getChild((await params).child)).nickname,
 });
-
-/** Who talks to a child who hasn't caught any yet: Pikachu. */
-const GUIDE = 25;
 
 const Notebook = () => (
   <svg viewBox="0 0 64 64" aria-hidden>
@@ -35,7 +38,14 @@ const Notebook = () => (
 /** The child's own page: what to play, and what they've got. */
 const ChildPage = async ({ params }: PageProps<'/jugar/[child]'>) => {
   const child = await getChild((await params).child);
+  const pokedex = await getPokedex(child.id);
+  const arrivedIn = REGIONS.find(({ id }) => id === pokedex.starterIn);
+  if (arrivedIn) {
+    return <Starters child={child} region={arrivedIn} />;
+  }
   const t = await getTranslations('child');
+  const caught = caughtOf(pokedex);
+  const { here, next } = journeyOf(caught);
   const topics = topicsFor(child.schoolYear);
   const now = topics.filter((topic) => topic.now.length > 0);
   const later = topics.filter((topic) => topic.now.length === 0);
@@ -49,12 +59,25 @@ const ChildPage = async ({ params }: PageProps<'/jugar/[child]'>) => {
     >
       <ul className={tiles}>
         {only
-          ? only.now.map((each) => <SkillTile key={each.skill.id} {...each} child={child.id} />)
+          ? only.now.map((each) => (
+              <SkillTile key={each.skill.id} {...each} child={child.id} caught={caught} />
+            ))
           : now.map(({ topic }) => <TopicTile key={topic.id} topic={topic} child={child.id} />)}
+        <li className={cx(tile, css({ '--tone': 'token(colors.type.psychic)' }))}>
+          <Link href={`/jugar/${child.id}/aprender`} data-face className={face}>
+            <PokemonImage species={TEACHER} alt="" />
+            <span className={tileName}>{t('learn')}</span>
+          </Link>
+        </li>
         <li className={cx(tile, css({ '--tone': 'token(colors.dex)', color: 'white' }))}>
           <Link href={`/jugar/${child.id}/pokedex`} data-face className={face}>
             <Ball />
             <span className={tileName}>{t('pokedex')}</span>
+            <span className={css({ fontSize: 'sm' })}>
+              {next
+                ? t('toNext', { left: next.left, here: here.name, region: next.region.name })
+                : here.name}
+            </span>
           </Link>
         </li>
         <li className={cx(tile, css({ '--tone': 'token(colors.type.ice)' }))}>
@@ -68,7 +91,7 @@ const ChildPage = async ({ params }: PageProps<'/jugar/[child]'>) => {
         <Later>
           <ul className={tiles}>
             {only?.later.map((each) => (
-              <SkillTile key={each.skill.id} {...each} child={child.id} />
+              <SkillTile key={each.skill.id} {...each} child={child.id} caught={caught} />
             ))}
             {later.map(({ topic }) => (
               <TopicTile key={topic.id} topic={topic} child={child.id} />

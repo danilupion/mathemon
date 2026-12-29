@@ -1,40 +1,48 @@
 # ADR-0005: Which Pokémon turns up
 
 - **Status:** Accepted
-- **Date:** 2026-12-28
+- **Date:** 2026-12-28, changed 2026-12-29: regions open one by one, instead of by the exercise's school year
 
 ## Context
 
 The first version had 151 Pokémon and picked among them by the skill's type. There are 1,025, in nine regions and in
-families that evolve. Catching them should pace itself with what the child learns: something new for a long time, and a
-reason to try what's harder.
+families that evolve. Catching them should pace itself with what the child does: something new for a long time, a place
+to be in, and a reason to try what's harder.
 
 ## Decision
 
-- **Each school year brings a region:** 1st Kanto, 2nd Johto, 3rd Hoenn, 4th Sinnoh, 5th Teselia, 6th Kalos. Alola, Galar
-  and Paldea wait for exercises of later years, and the Pokédex shows only the regions some exercise leads to.
-- **The year is the exercise's, never the child's.** Harder exercises lead further whoever does them; a child who needs
-  easier ones still has whole regions to complete, and nobody is told they're behind.
-- **Half the time it comes from the exercise's own region,** and otherwise from an earlier one, so none is left behind.
-- **Families in order.** An evolution turns up only once the one before it is caught; the harder the level, the likelier
-  evolutions are. If the one before is from a later region, it isn't waited for.
+- **A journey, one region at a time.** Everybody starts in Kanto, and a third of a region caught opens the next one
+  (51 of Kanto's 151). At ten rounds a week with six perfect, that's a new region about every eight weeks.
+- **A starter in each region:** on arriving, the child chooses one of its three, which counts as caught. It's an
+  encounter without a round (`starter_of`).
+- **Each skill is home to two types,** which its tile shows with how many are left to catch there, in the regions
+  open. A Pokémon lives there if either of its types is one of them. `mascot`, the Pokémon that stands for the skill,
+  is mainly of the first type, which gives the tile its colour.
+- **One in four is just passing by,** of any type: the youngest have two skills, and would otherwise see four types.
+- **Three in four are from the region where the child is,** and the rest from those they've been through.
+- **How hard it is counts against the child's own level,** never the same for everyone. Above it, evolutions are
+  likelier. Below it, once they've had three perfect rounds there, it only leads back to earlier regions and never opens
+  a new one: easy sums aren't the way forward, but whoever still needs them travels as far as anyone.
+- **Families in order.** An evolution turns up only once the one before it is caught. If the one before is from a region
+  not open yet, it isn't waited for.
 - **Legendary ones wait** until half their region is caught.
-- **Nothing is repeated while something new is left.**
-- **Every skill and topic has a Pokémon that stands for it** (`mascot`, in the catalogue), with a reason a child can
-  guess: Meowth for money, Slurpuff, a cake, for fractions. Its type gives the tile its colour. It's only its face: what
-  turns up after a round follows the rules above.
-- **The server decides,** from the round's seed and what the child has caught (`packages/domain/src/pokemon`).
+- **Nothing is repeated while something new is left,** and what's caught is never taken back, whatever region it's from.
+- **The child chooses who keeps them company** among those they've caught, and changes it whenever they like. Until then
+  it's their first starter or, without one, the last they caught.
+- **The server decides,** from a seed and what the child has caught (`packages/domain/src/pokemon`).
 
 ## Options considered
 
-- **By the child's age or school year:** simpler to explain, but it rewards a birthday instead of the work, and practising
-  something harder would bring nothing.
-- **Unlocking a region by completing the one before:** a child in 6th year would spend months in Kanto with exercises
-  that are too easy, or never leave it.
-- **All of them from the start:** a hundred rounds would leave a Pokédex with a tenth of everything and nothing complete.
+- **A region for each school year of the exercises,** as first built: a hundred rounds of a 6th-year child left some
+  fifty Pokémon scattered over six regions, none of them near complete, and nothing ever opened.
+- **By the child's age or school year:** simpler to explain, but it rewards a birthday instead of the work.
+- **Opening a region with all of the one before:** most children would never leave Kanto.
+- **All of them from the start:** the same scattering, with nothing to look forward to.
 
 ## Consequences
 
-- New exercises for secondary school open the remaining regions by themselves.
-- The images of every region reached are downloaded when the app is built.
+- Region ids are kept with each starter: never renamed or reused.
+- Every region can be reached, so the images of all of them are downloaded when the app is built.
+- A new skill needs two types with some Pokémon in every region, and a mascot of the first; tests check it.
+- "The child's own level" is where their school year starts, until levels move with their answers (M4).
 - Names and types are data in the code; a new generation is new rows and a region.

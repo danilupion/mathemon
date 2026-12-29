@@ -1,8 +1,7 @@
 // Downloads the Pokémon's images into public/pokemon, which git ignores: they are Nintendo's, Creatures' and GAME
 // FREAK's, so they aren't in this repository. From PokéAPI's sprites at a fixed commit, made small enough for a page
-// that shows a whole region. Only those of the regions some exercise leads to. Images already there are kept.
-import { REACHED } from '@mathemon/domain/pokemon/reached';
-import { speciesFrom } from '@mathemon/domain/pokemon/regions';
+// that shows a whole region. Images already there are kept.
+import { SPECIES } from '@mathemon/domain/pokemon/species';
 import { access, mkdir, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -41,7 +40,7 @@ const download = async (number) => {
 
 await mkdir(FOLDER, { recursive: true });
 const missing = [];
-for (const { number } of REACHED.flatMap(speciesFrom)) {
+for (const { number } of SPECIES) {
   if (!(await exists(`${FOLDER}${number}.webp`))) {
     missing.push(number);
   }

@@ -11,7 +11,16 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { withActor } from '../src/actor.js';
 import { createDatabase } from '../src/client.js';
-import { ANSWER, ASK, errorCode, inRolledBackTransaction, MEET, newPlayer, one } from './db.js';
+import {
+  ANSWER,
+  ASK,
+  CHOOSE,
+  errorCode,
+  inRolledBackTransaction,
+  MEET,
+  newPlayer,
+  one,
+} from './db.js';
 import { appUrl, superuserUrl } from './env.js';
 
 describe('the history', () => {
@@ -93,6 +102,24 @@ describe('the history', () => {
       const { family, child, round } = await newPlayer(client);
       expect(await errorCode(client, MEET, [family, child, round])).toBe(null);
       expect(await errorCode(client, MEET, [family, child, round])).toBe('23505');
+    }));
+
+  it('has one starter for each region, always caught, and nothing that came from nowhere', async () =>
+    inRolledBackTransaction(async (client) => {
+      const { family, child, round } = await newPlayer(client);
+      expect(await errorCode(client, CHOOSE, [family, child, 'kanto'])).toBe(null);
+      expect(await errorCode(client, CHOOSE, [family, child, 'kanto'])).toBe('23505');
+      expect(await errorCode(client, CHOOSE, [family, child, 'johto'])).toBe(null);
+      const insert = (columns: string, values: string) =>
+        `INSERT INTO app.encounters (family_id, child_id, species, ${columns})
+           VALUES ($1, $2, 1, ${values})`;
+      for (const statement of [
+        insert('caught', 'true'),
+        insert('caught, starter_of', `false, 'hoenn'`),
+        insert('caught, starter_of, round_id', `true, 'hoenn', '${round}'`),
+      ]) {
+        expect(await errorCode(client, statement, [family, child]), statement).toBe('23514');
+      }
     }));
 
   it('knows the same verdicts as the exercises', async () =>

@@ -5,6 +5,7 @@ import {
   ANSWER,
   as,
   ASK,
+  CHOOSE,
   count,
   errorCode,
   inRolledBackTransaction,
@@ -89,6 +90,7 @@ describe('another family', () => {
         await errorCode(client, ANSWER, [ana.family, ana.child, ana.question, 'correct']),
       ).toBe('42501');
       expect(await errorCode(client, MEET, [ana.family, ana.child, ana.round])).toBe('42501');
+      expect(await errorCode(client, CHOOSE, [ana.family, ana.child, 'kanto'])).toBe('42501');
       // As Leo's own family, but on Ana's child, round or question.
       expect(await errorCode(client, ASK, [leo.family, ana.child, ana.round, 2])).toBe('23503');
       expect(await errorCode(client, ASK, [leo.family, leo.child, ana.round, 2])).toBe('23503');
@@ -96,6 +98,7 @@ describe('another family', () => {
         await errorCode(client, ANSWER, [leo.family, leo.child, ana.question, 'correct']),
       ).toBe('23503');
       expect(await errorCode(client, MEET, [leo.family, leo.child, ana.round])).toBe('23503');
+      expect(await errorCode(client, CHOOSE, [leo.family, ana.child, 'kanto'])).toBe('23503');
     }));
 
   it('keeps its children when someone else tries to change or delete them', async () =>
@@ -110,7 +113,12 @@ describe('another family', () => {
       const removeFamily = await client.query('DELETE FROM app.families WHERE id = $1', [
         ana.family,
       ]);
-      expect([change.rowCount, remove.rowCount, removeFamily.rowCount]).toEqual([0, 0, 0]);
+      const choose = await client.query('UPDATE app.children SET companion = 1 WHERE id = $1', [
+        ana.child,
+      ]);
+      expect([change, remove, removeFamily, choose].map(({ rowCount }) => rowCount)).toEqual([
+        0, 0, 0, 0,
+      ]);
       await as(client, ana.user);
       expect(await one(client, 'SELECT nickname FROM app.children')).toEqual({ nickname: 'Peque' });
     }));
@@ -133,6 +141,7 @@ describe('a family', () => {
       const ana = await newPlayer(client);
       await client.query(ANSWER, [ana.family, ana.child, ana.question, 'correct']);
       await client.query(MEET, [ana.family, ana.child, ana.round]);
+      await client.query(CHOOSE, [ana.family, ana.child, 'kanto']);
       const leo = await newPlayer(client);
       await client.query('DELETE FROM app.children WHERE id = $1', [leo.child]);
       expect(await count(client, 'app.rounds')).toBe(0);

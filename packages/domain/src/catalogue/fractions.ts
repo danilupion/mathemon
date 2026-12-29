@@ -32,7 +32,7 @@ export const fractions: Topic = {
       id: 'equivalent-fractions',
       name: 'Fracciones equivalentes',
       requires: ['times-tables'],
-      pokemon: ['grass', 'bug', 'fairy'],
+      pokemon: ['normal', 'psychic'],
       // Ditto: the same, looking different.
       mascot: 132,
       levels: [
@@ -61,7 +61,7 @@ export const fractions: Topic = {
       id: 'comparing-fractions',
       name: 'Comparar fracciones',
       requires: ['equivalent-fractions'],
-      pokemon: ['ice', 'flying', 'water'],
+      pokemon: ['fighting', 'dark'],
       // Machop: who is stronger.
       mascot: 66,
       levels: [
@@ -94,7 +94,7 @@ export const fractions: Topic = {
       id: 'mixed-numbers',
       name: 'Números mixtos',
       requires: ['equivalent-fractions'],
-      pokemon: ['poison', 'fighting', 'normal'],
+      pokemon: ['water', 'psychic'],
       // Slowbro: one whole and a bit more.
       mascot: 80,
       levels: [
@@ -122,9 +122,9 @@ export const fractions: Topic = {
       id: 'fraction-operations',
       name: 'Operaciones con fracciones',
       requires: ['equivalent-fractions'],
-      pokemon: ['fire', 'dragon', 'rock'],
-      // Eevee: it can become anything.
-      mascot: 133,
+      pokemon: ['dragon', 'fire'],
+      // Dragonite: the strongest, for the longest sums.
+      mascot: 149,
       levels: [
         {
           name: 'Sumar y restar con el mismo denominador',
@@ -162,7 +162,7 @@ export const fractions: Topic = {
       id: 'fraction-of-amount',
       name: 'Fracción de una cantidad',
       requires: ['multiplication', 'division'],
-      pokemon: ['ground', 'grass', 'water'],
+      pokemon: ['fairy', 'poison'],
       // Swirlix: a sweet to share out.
       mascot: 684,
       levels: [
@@ -187,9 +187,9 @@ export const fractions: Topic = {
       id: 'fraction-problems',
       name: 'Problemas de fracciones',
       requires: ['fraction-operations', 'fraction-of-amount'],
-      pokemon: ['ghost', 'psychic', 'dragon'],
-      // Psyduck: problems give it a headache.
-      mascot: 54,
+      pokemon: ['ghost', 'poison'],
+      // Gengar: it's frightening until it's looked at closely.
+      mascot: 94,
       levels: [
         { name: 'Lo que queda', year: 6, exercises: [whatIsLeft({})] },
         { name: 'Llenar vasos y botellas', year: 6, exercises: [fillGlasses({})] },

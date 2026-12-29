@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { leftToCatch } from '@mathemon/domain/pokemon/encounter';
 import { yearName } from '@mathemon/domain/skills';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
@@ -7,6 +8,7 @@ import { css, cx } from 'styled-system/css';
 
 import { PokemonImage } from '@/pokedex/PokemonImage';
 import { toneOf } from '@/pokedex/tone';
+import { Types } from '@/pokedex/Types';
 import { Dialog } from '@/ui/Dialog';
 import { button, muted, stack, unseen } from '@/ui/styles';
 import { face, tile, tileName } from '@/ui/tiles';
@@ -32,8 +34,14 @@ const levelButton = css({
 });
 
 /** A skill: a tap on it starts a round at the child's level. Another level is behind the button at its foot. */
-export const SkillTile = async ({ skill, level, child }: SkillToPlay & { child: string }) => {
+export const SkillTile = async ({
+  skill,
+  level,
+  child,
+  caught,
+}: SkillToPlay & { child: string; caught: ReadonlySet<number> }) => {
   const t = await getTranslations('child');
+  const left = leftToCatch(skill, caught);
   return (
     <li className={cx(tile, toneOf(skill.mascot))}>
       <StartRound
@@ -46,6 +54,10 @@ export const SkillTile = async ({ skill, level, child }: SkillToPlay & { child: 
         <PokemonImage species={skill.mascot} alt="" />
         <span className={tileName}>{skill.name}</span>
       </StartRound>
+      <div className={css({ px: '1', pb: '4', textAlign: 'center' })}>
+        <Types types={skill.pokemon} />
+        <p className={css({ pt: '1.5', fontSize: 'sm' })}>{t('left', { left })}</p>
+      </div>
       <Dialog
         open={t('level', { level })}
         label={t('levelsOf', { level, skill: skill.name })}

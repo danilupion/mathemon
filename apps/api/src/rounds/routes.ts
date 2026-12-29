@@ -10,14 +10,7 @@ import type { SignedIn } from '../signed-in.js';
 import { findChild, idParams } from '../children/routes.js';
 import { createRateLimiter } from '../rate-limit.js';
 import { parse, Refusal } from '../refusal.js';
-import {
-  answerQuestion,
-  finishRound,
-  readHistory,
-  readPokedex,
-  readRound,
-  startRound,
-} from './store.js';
+import { answerQuestion, finishRound, readHistory, readRound, startRound } from './store.js';
 
 const historyQuery = z.strictObject({ before: z.uuid().optional() });
 
@@ -65,7 +58,8 @@ export const roundRoutes =
           return { question, encounter: null };
         }
         const child = await findChild(trx, round.childId);
-        const owner = { family_id: child.family_id, child_id: child.id };
+        const { family_id, school_year } = child;
+        const owner = { family_id, child_id: child.id, school_year };
         return { question, encounter: await finishRound(trx, round, owner, skill) };
       }),
     );
@@ -74,13 +68,6 @@ export const roundRoutes =
       signedIn(request, reply, async (trx) => {
         const { id } = await findChild(trx, parse(idParams, request.params).id);
         return readHistory(trx, id, parse(historyQuery, request.query).before);
-      }),
-    );
-
-    scope.get('/children/:id/pokedex', async (request, reply) =>
-      signedIn(request, reply, async (trx) => {
-        const { id } = await findChild(trx, parse(idParams, request.params).id);
-        return { pokemon: await readPokedex(trx, id) };
       }),
     );
   };

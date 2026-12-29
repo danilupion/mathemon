@@ -29,5 +29,7 @@ const byType = cva({
   },
 });
 
+export const toneOfType = (type: PokemonType): string => byType({ type });
+
 export const toneOf = (species: number): string =>
-  byType({ type: speciesOf(species)?.types[0] ?? 'normal' });
+  toneOfType(speciesOf(species)?.types[0] ?? 'normal');

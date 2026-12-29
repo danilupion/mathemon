@@ -1,7 +1,7 @@
 import type {
   ChildView,
   HistoryPage,
-  PokedexEntry,
+  PokedexView,
   RoundView,
   SessionView,
 } from '@mathemon/domain/views';
@@ -74,5 +74,6 @@ export const getHistory = async (child: string, before?: string): Promise<Histor
     `/api/children/${segment(child)}/history${before === undefined ? '' : `?before=${segment(before)}`}`,
   );
 
-export const getPokedex = async (child: string): Promise<PokedexEntry[]> =>
-  (await read<{ pokemon: PokedexEntry[] }>(`/api/children/${segment(child)}/pokedex`)).pokemon;
+export const getPokedex = cache(async (child: string) =>
+  read<PokedexView>(`/api/children/${segment(child)}/pokedex`),
+);

@@ -3,14 +3,17 @@ import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { css, cx } from 'styled-system/css';
 
+import { GoogleForm } from '@/auth/forms';
 import { getChildren, getSession } from '@/data';
 import { ChildForm } from '@/family/ChildForm';
+import { OtherAccount } from '@/family/OtherAccount';
 import { PokemonImage } from '@/pokedex/PokemonImage';
 import { toneOf } from '@/pokedex/tone';
 import { Ball } from '@/ui/Ball';
+import { linkTo } from '@/ui/linkTo';
 import { Meadow } from '@/ui/Meadow';
 import { NarrowPage, Page } from '@/ui/Page';
-import { button, muted, row, stack, subtitle, title } from '@/ui/styles';
+import { muted, stack, subtitle, title } from '@/ui/styles';
 import { face, tile, tileName, tiles } from '@/ui/tiles';
 
 const SHOWN = [1, 4, 7, 25];
@@ -41,15 +44,12 @@ const Landing = async () => {
         </Meadow>
         <h1 className={cx(title, css({ fontSize: { base: '4xl', md: '6xl' } }))}>{t('title')}</h1>
         <p className={css({ fontSize: 'xl', maxW: '2xl' })}>{t('text')}</p>
-        <div className={row}>
-          <Link href="/registro" className={button({ size: 'lg' })}>
-            {t('signUp')}
-          </Link>
-          <Link href="/entrar" className={button({ size: 'lg', look: 'outline' })}>
-            {t('signIn')}
-          </Link>
+        <div className={css({ alignSelf: 'flex-start' })}>
+          <GoogleForm reason="signIn" error={undefined} />
         </div>
-        <p className={cx(muted, css({ maxW: '2xl' }))}>{t('adults')}</p>
+        <p className={cx(muted, css({ maxW: '2xl' }))}>
+          {t.rich('adults', { link: linkTo('/privacidad') })}
+        </p>
       </section>
       <ul
         className={css({
@@ -71,7 +71,8 @@ const Landing = async () => {
 
 /** Who plays; before signing in, what this is. */
 const HomePage = async () => {
-  if ((await getSession()) === undefined) {
+  const session = await getSession();
+  if (session === undefined) {
     return <Landing />;
   }
   const children = await getChildren();
@@ -80,7 +81,8 @@ const HomePage = async () => {
     return (
       <NarrowPage title={t('first')}>
         <p>{t('firstText')}</p>
-        <ChildForm />
+        <ChildForm first />
+        <OtherAccount email={session.email} />
       </NarrowPage>
     );
   }

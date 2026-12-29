@@ -42,6 +42,7 @@ export interface AppAttempts {
 }
 
 export interface AppChildren {
+  companion: number | null;
   created_at: Generated<Timestamp>;
   family_id: string;
   id: Generated<string>;
@@ -55,8 +56,9 @@ export interface AppEncounters {
   family_id: string;
   id: Generated<string>;
   met_at: Generated<Timestamp>;
-  round_id: string;
+  round_id: string | null;
   species: number;
+  starter_of: string | null;
 }
 
 export interface AppFamilies {

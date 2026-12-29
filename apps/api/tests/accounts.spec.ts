@@ -12,11 +12,11 @@ const usersWith = async (email: string) =>
     [email],
   );
 
-describe('signing up', () => {
+describe('signing in for the first time', () => {
   it('goes to Google, asking it only who they are, and comes back signed in', async () => {
     const browser = harness.browser();
     const email = harness.newEmail();
-    const google = await harness.toGoogle(browser, 'signUp');
+    const google = await harness.toGoogle(browser, 'signIn');
     expect(google.origin + google.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
     expect(Object.fromEntries(google.searchParams)).toEqual({
       response_type: 'code',
@@ -53,7 +53,7 @@ describe('signing up', () => {
 
   it('gives the browser a cookie its pages cannot read', async () => {
     const browser = harness.browser();
-    const google = await harness.toGoogle(browser, 'signUp');
+    const google = await harness.toGoogle(browser, 'signIn');
     const address = new URL(harness.google.approve(google, { email: harness.newEmail() }));
     const response = await browser.send('GET', `${address.pathname}${address.search}`);
     const cookie = [response.headers['set-cookie']]
@@ -68,29 +68,20 @@ describe('signing up', () => {
     const email = harness.newEmail();
     const browser = harness.browser();
     expect(await harness.goThrough(browser, { email, verified: false })).toContain(
-      '/registro?error=',
+      '/entrar?error=',
     );
     expect(await usersWith(email)).toEqual([]);
     expect((await browser.send('GET', '/api/session')).statusCode).toBe(401);
   });
 });
 
-describe('signing in', () => {
+describe('signing in again', () => {
   it('finds the account, on any device', async () => {
     const { email } = await harness.family();
     const phone = harness.browser();
-    expect(await harness.goThrough(phone, { email }, 'signIn')).toBe('/');
+    expect(await harness.goThrough(phone, { email })).toBe('/');
     expect((await phone.send('GET', '/api/session')).json()).toMatchObject({ email });
     expect(await usersWith(email)).toHaveLength(1);
-  });
-
-  it('never makes an account: that is for the sign-up page', async () => {
-    const email = harness.newEmail();
-    const browser = harness.browser();
-    expect(await harness.goThrough(browser, { email }, 'signIn')).toBe(
-      '/entrar?error=signup_disabled',
-    );
-    expect(await usersWith(email)).toEqual([]);
   });
 
   it('goes by the number of the Google account, not by its address', async () => {
@@ -102,13 +93,13 @@ describe('signing in', () => {
 
     // Someone else has the address now: they don't get in.
     const stranger = harness.browser();
-    expect(await harness.goThrough(stranger, { email: before, subject: '1' }, 'signIn')).toBe(
+    expect(await harness.goThrough(stranger, { email: before, subject: '1' })).toBe(
       '/entrar?error=account_not_linked',
     );
     expect((await stranger.send('GET', '/api/session')).statusCode).toBe(401);
 
     // And whoever changed theirs is still who they were.
-    expect(await harness.goThrough(browser, { email: after, subject }, 'signIn')).toBe('/');
+    expect(await harness.goThrough(browser, { email: after, subject })).toBe('/');
     expect(await usersWith(after)).toMatchObject([{ id: user?.id }]);
     expect((await browser.send('GET', '/api/session')).json()).toMatchObject({ email: after });
   });
@@ -210,6 +201,18 @@ describe('an account', () => {
     expect(await children()).toEqual([]);
     expect(await usersWith(email)).toEqual([]);
     expect((await browser.send('GET', '/api/session')).statusCode).toBe(401);
+  });
+
+  it('is never made on the way to deleting one', async () => {
+    const browser = await harness.family();
+    const other = harness.newEmail();
+    expect(await harness.goThrough(browser, { email: other }, 'deleteAccount')).toBe(
+      '/familia/borrar?error=signup_disabled',
+    );
+    expect(await usersWith(other)).toEqual([]);
+    expect((await browser.send('GET', '/api/session')).json()).toMatchObject({
+      email: browser.email,
+    });
   });
 
   it('signs out', async () => {

@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { getChild } from '@/data';
+import { getChild, getPokedex } from '@/data';
+import { caughtOf } from '@/pokedex/caught';
 import { Later, SkillTile } from '@/practice/Tiles';
 import { topicFor, type TopicToPlay } from '@/practice/topics';
 import { Page } from '@/ui/Page';
@@ -29,11 +30,12 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
 const TopicPage = async ({ params }: Props) => {
   const { child, topic, now, later } = await read(params);
   const t = await getTranslations('child');
+  const caught = caughtOf(await getPokedex(child.id));
   const isLater = now.length === 0;
   const skills = (list: TopicToPlay['now']) => (
     <ul className={tiles}>
       {list.map((each) => (
-        <SkillTile key={each.skill.id} {...each} child={child.id} />
+        <SkillTile key={each.skill.id} {...each} child={child.id} caught={caught} />
       ))}
     </ul>
   );

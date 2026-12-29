@@ -1,45 +1,47 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Skill } from '../skills.js';
+import type { MeetOptions } from './encounter.js';
+import type { Region } from './regions.js';
+import type { Species } from './species.js';
 
 import { SKILLS } from '../catalogue/index.js';
-import { FIRST_YEAR, LAST_YEAR } from '../skills.js';
-import { meetPokemon, wildPokemon } from './encounter.js';
-import { REACHED } from './reached.js';
-import { isFrom, REGIONS, regionsUpTo, speciesFrom } from './regions.js';
+import { type Effort, effortOf, leftToCatch, meetPokemon, wildPokemon } from './encounter.js';
+import { isFrom, journeyOf, REGIONS, speciesFrom } from './regions.js';
 import { SPECIES, speciesOf } from './species.js';
 
 const skills = [...SKILLS.values()];
-const [kanto] = REGIONS;
+const [kanto, johto] = REGIONS as [Region, Region, ...Region[]];
 const NOTHING: ReadonlySet<number> = new Set();
 
-const inYear = (year: number) =>
-  skills.flatMap((skill) =>
-    skill.levels.flatMap((level, index) =>
-      level.year === year ? [{ skill, level: index + 1 }] : [],
-    ),
-  );
-
-const levelsOfYear = (...years: number[]): Skill => {
-  const [skill] = skills;
-  const [level] = skill?.levels ?? [];
-  if (!skill || !level) {
-    throw new Error('No skills');
+const skillOf = (id: string): Skill => {
+  const skill = SKILLS.get(id);
+  if (!skill) {
+    throw new Error(id);
   }
-  return { ...skill, levels: years.map((year) => ({ ...level, year })) };
+  return skill;
 };
 
+/** The first so many of a region, as if they had been caught. */
+const some = (region: Region, count: number): number[] =>
+  speciesFrom(region)
+    .slice(0, count)
+    .map(({ number }) => number);
+
+const meetMany = (count: number, options: Omit<MeetOptions, 'seed'>): Species[] =>
+  Array.from({ length: count }, (_, index) => meetPokemon({ ...options, seed: `seed-${index}` }));
+
 /** Catches one Pokémon after another, as perfect rounds do. */
-const catchSome = (
-  count: number,
-  practise: (index: number) => { skill: Skill; level: number },
-  caught = new Set<number>(),
-): number[] =>
+const catchSome = (count: number, effort: Effort, caught = new Set<number>()): number[] =>
   Array.from({ length: count }, (_, index) => {
-    const { number } = meetPokemon({ ...practise(index), caught, seed: `seed-${index}` });
+    const skill = skills[index % skills.length] as Skill;
+    const { number } = meetPokemon({ skill, effort, caught, seed: `seed-${index}` });
     caught.add(number);
     return number;
   });
+
+const share = (met: readonly Species[], test: (species: Species) => boolean): number =>
+  met.filter(test).length / met.length;
 
 describe('the species', () => {
   it('are the nine generations, in order', () => {
@@ -74,33 +76,51 @@ describe('the species', () => {
 });
 
 describe('the regions', () => {
-  it('hold every Pokémon once, and follow the school years', () => {
+  it('hold every Pokémon once', () => {
     expect(REGIONS.flatMap(speciesFrom)).toEqual(SPECIES);
-    expect(REGIONS.map(({ year }) => year)).toEqual(REGIONS.map((_, index) => FIRST_YEAR + index));
   });
 
-  it('are reached one more with each school year', () => {
-    expect(regionsUpTo(1)).toEqual([kanto]);
-    expect(regionsUpTo(6).at(-1)?.id).toBe('kalos');
-    expect(regionsUpTo(LAST_YEAR)).toEqual(REGIONS);
+  it('have three starters each: of grass, fire and water, and the first of their families', () => {
+    for (const region of REGIONS) {
+      const starters = region.starters.map((number) => speciesOf(number));
+      expect(starters.map((species) => species?.types[0])).toEqual(['grass', 'fire', 'water']);
+      expect(starters.every((species) => species?.evolvesFrom === undefined)).toBe(true);
+      expect(region.starters.every((number) => isFrom(region, number))).toBe(true);
+    }
   });
 });
 
-it('leads to the regions of primary school for now', () => {
-  expect(REACHED.map(({ id }) => id)).toEqual([
-    'kanto',
-    'johto',
-    'hoenn',
-    'sinnoh',
-    'teselia',
-    'kalos',
-  ]);
+describe('the journey', () => {
+  it('starts in Kanto, and goes on once a third of a region is caught', () => {
+    expect(journeyOf(NOTHING)).toEqual({
+      open: [kanto],
+      here: kanto,
+      next: { region: johto, left: 51 },
+    });
+    expect(journeyOf(new Set(some(kanto, 50))).next?.left).toBe(1);
+    expect(journeyOf(new Set(some(kanto, 51)))).toMatchObject({
+      open: [kanto, johto],
+      here: johto,
+      next: { left: 34 },
+    });
+  });
+
+  it('goes one region at a time, whatever was caught further on', () => {
+    expect(journeyOf(new Set(some(johto, 100))).open).toEqual([kanto]);
+    expect(journeyOf(new Set([...some(johto, 100), ...some(kanto, 51)])).here.id).toBe('hoenn');
+  });
+
+  it('ends in the last one', () => {
+    const { here, next } = journeyOf(new Set(SPECIES.map(({ number }) => number)));
+    expect(here).toEqual(REGIONS.at(-1));
+    expect(next).toBeUndefined();
+  });
 });
 
 describe('the wild ones', () => {
   it('come family by family, in order', () => {
-    const numbers = (caught: readonly number[], year = 1) =>
-      wildPokemon(regionsUpTo(year), new Set(caught)).map(({ number }) => number);
+    const numbers = (caught: readonly number[], regions: readonly Region[] = [kanto]) =>
+      wildPokemon(regions, new Set(caught)).map(({ number }) => number);
     expect(numbers([])).toEqual(expect.arrayContaining([4, 133]));
     expect(numbers([])).not.toContain(5);
     expect(numbers([4])).toContain(5);
@@ -108,64 +128,129 @@ describe('the wild ones', () => {
     expect(numbers([4, 5])).toContain(6);
     // Pichu is Johto's: Pikachu waits for it only where it can be met.
     expect(numbers([])).toContain(25);
-    expect(numbers([], 2)).not.toContain(25);
-    expect(numbers([172], 2)).toContain(25);
+    expect(numbers([], [kanto, johto])).not.toContain(25);
+    expect(numbers([172], [kanto, johto])).toContain(25);
   });
 
   it('include legendary ones once half of their region is caught', () => {
-    const legendary = (caught: ReadonlySet<number>) =>
-      wildPokemon([kanto], caught).filter((species) => species.legendary).length;
-    const half = speciesFrom(kanto)
-      .slice(0, 76)
-      .map(({ number }) => number);
-    expect(legendary(new Set(half.slice(1)))).toBe(0);
-    expect(legendary(new Set(half))).toBe(5);
+    const legendary = (caught: readonly number[]) =>
+      wildPokemon([kanto], new Set(caught)).filter((species) => species.legendary).length;
+    expect(legendary(some(kanto, 75))).toBe(0);
+    expect(legendary(some(kanto, 76))).toBe(5);
+  });
+});
+
+describe('the homes', () => {
+  it('are of the type of the Pokémon that stands for the skill', () => {
+    for (const skill of skills) {
+      expect(speciesOf(skill.mascot)?.types[0], skill.id).toBe(skill.pokemon[0]);
+      expect(new Set(skill.pokemon).size, skill.id).toBe(2);
+    }
+  });
+
+  it('leave no type without one, and have some to catch in every region', () => {
+    expect(new Set(skills.flatMap(({ pokemon }) => pokemon))).toEqual(
+      new Set(SPECIES.flatMap(({ types }) => types)),
+    );
+    for (const { id, pokemon } of skills) {
+      for (const region of REGIONS) {
+        const here = speciesFrom(region).filter(({ types }) =>
+          types.some((type) => pokemon.includes(type)),
+        );
+        expect(here.length, `${id} in ${region.name}`).toBeGreaterThanOrEqual(5);
+      }
+    }
+  });
+
+  it('say how many are left in the regions open', () => {
+    const skill = skillOf('division');
+    const inKanto = leftToCatch(skill, NOTHING);
+    expect(inKanto).toBe(
+      speciesFrom(kanto).filter(({ types }) =>
+        types.some((type) => type === 'electric' || type === 'steel'),
+      ).length,
+    );
+    expect(leftToCatch(skill, new Set([25]))).toBe(inKanto - 1);
+    expect(leftToCatch(skill, new Set([1]))).toBe(inKanto);
+  });
+});
+
+describe('how hard a level is', () => {
+  const effort = (level: number, schoolYear: number, perfect = 0) =>
+    effortOf({ skill: skillOf('addition'), level, schoolYear, perfect });
+
+  it('is for each child, from the one they start at', () => {
+    // In second year, additions start at the fourth level.
+    expect(effort(4, 2)).toBe('own');
+    expect(effort(5, 2)).toBe('hard');
+    expect(effort(5, 4)).toBe('own');
+    expect(effortOf({ skill: skillOf('lcm-gcd'), level: 1, schoolYear: 2, perfect: 0 })).toBe(
+      'hard',
+    );
+  });
+
+  it('is easy below that only after three perfect rounds', () => {
+    expect(effort(1, 2)).toBe('own');
+    expect(effort(1, 2, 2)).toBe('own');
+    expect(effort(1, 2, 3)).toBe('easy');
+    expect(effort(4, 2, 30)).toBe('own');
   });
 });
 
 describe('a round', () => {
   it('leads to a new Pokémon while there is one left, and then to a known one', () => {
-    const first = catchSome(152, (index) => {
-      const levels = inYear(1);
-      return levels[index % levels.length] as (typeof levels)[number];
-    });
-    expect(new Set(first.slice(0, 151)).size).toBe(151);
-    expect(first.every((number) => isFrom(kanto, number))).toBe(true);
+    const everyone = catchSome(SPECIES.length + 1, 'own');
+    expect(new Set(everyone.slice(0, -1)).size).toBe(SPECIES.length);
   });
 
-  it('starts with the types of its skill', () => {
+  it('travels the regions in order', () => {
+    const caught = catchSome(200, 'own');
+    const arrival = (region: Region) => caught.findIndex((number) => isFrom(region, number));
+    expect(arrival(johto)).toBeGreaterThanOrEqual(51);
+    expect(arrival(johto)).toBeLessThan(arrival(REGIONS[2] as Region));
+  });
+
+  it('leads where the types of its skill live, but for those passing by', () => {
     for (const skill of skills) {
-      for (const [index, { name }] of skill.levels.entries()) {
-        const met = meetPokemon({ skill, level: index + 1, caught: NOTHING, seed: name });
-        expect(skill.pokemon, `${skill.id} ${index + 1}`).toContain(met.types[0]);
-      }
+      const met = meetMany(300, { skill, effort: 'own', caught: NOTHING });
+      const atHome = share(met, ({ types }) => types.some((type) => skill.pokemon.includes(type)));
+      expect(atHome, skill.id).toBeGreaterThan(0.7);
+      expect(atHome, skill.id).toBeLessThan(0.95);
     }
   });
 
-  it('comes from the region of its school year half of the time', () => {
-    const skill = levelsOfYear(6);
-    const met = Array.from({ length: 1000 }, (_, index) =>
-      meetPokemon({ skill, level: 1, caught: NOTHING, seed: `seed-${index}` }),
-    );
-    const kalos = met.filter(({ number }) => number >= 650).length / met.length;
-    expect(kalos).toBeGreaterThan(0.45);
-    expect(kalos).toBeLessThan(0.55);
-    expect(met.some(({ number }) => isFrom(kanto, number))).toBe(true);
+  it('comes from the region where the child is three times out of four', () => {
+    const met = meetMany(1000, {
+      skill: skillOf('addition'),
+      effort: 'own',
+      caught: new Set(some(kanto, 51)),
+    });
+    const here = share(met, ({ number }) => isFrom(johto, number));
+    expect(here).toBeGreaterThan(0.7);
+    expect(here).toBeLessThan(0.8);
   });
 
-  it('brings evolved ones more often at the harder levels of a skill', () => {
-    const skill = levelsOfYear(1, 1, 1);
+  it('only leads back when it is easy, and never opens a region', () => {
+    const skill = skillOf('addition');
+    const inJohto = new Set(some(kanto, 51));
+    const met = meetMany(200, { skill, effort: 'easy', caught: inJohto });
+    expect(met.every(({ number }) => isFrom(kanto, number) && !inJohto.has(number))).toBe(true);
+    const caught = new Set<number>();
+    catchSome(300, 'easy', caught);
+    expect(journeyOf(caught)).toMatchObject({ here: kanto, next: { left: 1 } });
+  });
+
+  it('brings evolved ones more often when it is hard', () => {
+    const skill = skillOf('addition');
     const caught = new Set([1, 4, 10, 13]);
-    const evolved = (level: number) =>
-      Array.from({ length: 1000 }, (_, index) =>
-        meetPokemon({ skill, level, caught, seed: `seed-${index}` }),
-      ).filter(({ evolvesFrom }) => evolvesFrom !== undefined).length;
-    expect(evolved(3)).toBeGreaterThan(1.5 * evolved(1));
+    const evolved = (effort: Effort) =>
+      share(meetMany(1000, { skill, effort, caught }), (each) => each.evolvesFrom !== undefined);
+    expect(evolved('hard')).toBeGreaterThan(1.5 * evolved('own'));
   });
 
   it('is always the same for a seed', () => {
-    const skill = levelsOfYear(3);
-    const meet = () => meetPokemon({ skill, level: 1, caught: NOTHING, seed: 'a' });
+    const meet = () =>
+      meetPokemon({ skill: skillOf('division'), effort: 'own', caught: NOTHING, seed: 'a' });
     expect(meet()).toEqual(meet());
   });
 });
