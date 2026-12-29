@@ -1,5 +1,18 @@
 # @mathemon/web
 
+## 0.3.0
+
+### Minor Changes
+
+- 1c989cb: 6th-year maths: multiples and divisors, fractions, and fractions with decimals, with word problems, and divisions with a
+  remainder. Answers can be fractions, several numbers, a choice, or things to put in their place. Pokémon come from six
+  regions, one for each school year, and their families are met in order.
+
+### Patch Changes
+
+- 1c989cb: Forms wait for the page to be ready. Before, one sent too soon was sent by the browser itself, with a child's nickname in
+  the address. Tapping the keypad also leaves the focus in the box it writes in.
+
 ## 0.2.0
 
 ### Minor Changes
