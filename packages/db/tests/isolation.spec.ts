@@ -5,6 +5,7 @@ import {
   ANSWER,
   as,
   ASK,
+  BATTLE,
   CHOOSE,
   count,
   errorCode,
@@ -25,6 +26,7 @@ const TABLES = [
   'app.attempts',
   'app.encounters',
   'app.skill_choices',
+  'app.battles',
 ];
 
 describe('every table', () => {
@@ -44,8 +46,10 @@ describe('every table', () => {
       await client.query(ANSWER, [ana.family, ana.child, ana.question, 'correct']);
       await client.query(MEET, [ana.family, ana.child, ana.round]);
       await client.query(PIN, [ana.family, ana.child]);
+      await client.query(BATTLE, [ana.family, ana.child]);
       for (const table of TABLES) {
-        expect(await count(client, table), table).toBe(1);
+        // A battle has a round of its own.
+        expect(await count(client, table), table).toBe(table === 'app.rounds' ? 2 : 1);
       }
       for (const stranger of [randomUUID(), '']) {
         await as(client, stranger);
@@ -95,6 +99,7 @@ describe('another family', () => {
       expect(await errorCode(client, MEET, [ana.family, ana.child, ana.round])).toBe('42501');
       expect(await errorCode(client, CHOOSE, [ana.family, ana.child, 'kanto'])).toBe('42501');
       expect(await errorCode(client, PIN, [ana.family, ana.child])).toBe('42501');
+      expect(await errorCode(client, BATTLE, [ana.family, ana.child])).toBe('42501');
       // As Leo's own family, but on Ana's child, round or question.
       expect(await errorCode(client, ASK, [leo.family, ana.child, ana.round, 2])).toBe('23503');
       expect(await errorCode(client, ASK, [leo.family, leo.child, ana.round, 2])).toBe('23503');
@@ -104,6 +109,18 @@ describe('another family', () => {
       expect(await errorCode(client, MEET, [leo.family, leo.child, ana.round])).toBe('23503');
       expect(await errorCode(client, CHOOSE, [leo.family, ana.child, 'kanto'])).toBe('23503');
       expect(await errorCode(client, PIN, [leo.family, ana.child])).toBe('23503');
+      expect(await errorCode(client, BATTLE, [leo.family, ana.child])).toBe('23503');
+    }));
+
+  it('has one battle at a time, which never changes', async () =>
+    inRolledBackTransaction(async (client) => {
+      const ana = await newPlayer(client);
+      await client.query(BATTLE, [ana.family, ana.child]);
+      expect(await errorCode(client, BATTLE, [ana.family, ana.child])).toBe('23505');
+      expect(await errorCode(client, 'UPDATE app.battles SET rival = 25')).toBe('42501');
+      expect(await errorCode(client, 'DELETE FROM app.battles')).toBe('42501');
+      await client.query(`UPDATE app.rounds SET finished_at = now() WHERE kind = 'quest'`);
+      await client.query(BATTLE, [ana.family, ana.child]);
     }));
 
   it('keeps what it said of a skill, whoever tries to change it', async () =>

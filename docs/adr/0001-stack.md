@@ -1,7 +1,7 @@
 # ADR-0001: Application stack
 
 - **Status:** Accepted
-- **Date:** 2026-12-28
+- **Date:** 2026-12-28, changed 2026-12-29: no WebSocket until two children play each other
 
 ## Context
 
@@ -13,13 +13,13 @@ maintained. The owner's newer projects share a stack and its tooling.
 - **Toolchain:** Node 26, pnpm 12, Turbo, TypeScript 7 strict and ESM through `@slango.configs/*`, oxlint (type-aware),
   Prettier, Vitest, Playwright.
 - **Postgres**, with SQL migrations (dbmate) and typed queries (Kysely). No ORM.
-- **API:** Fastify, the only code that touches Postgres. It also holds the quests' WebSocket, since the server runs the
-  battles.
+- **API:** Fastify, the only code that touches Postgres. It also runs the battles, over plain requests
+  ([ADR-0007](0007-battles.md)). When two children play each other it will hold their WebSocket.
 - **Web:** Next.js with Panda CSS, on the same origin as the API (`/api`). It has no database access. Its few controls
   are the browser's own (`<dialog>`, `<details>`, inputs), styled in `apps/web/src/ui`: no component library.
 - **Texts:** `packages/i18n`. Spanish only for now.
 - **Auth:** Better Auth, inside the API, with Google (ADR-0004).
-- **All logic that can be pure is, in `packages/domain`:** exercises, grading, levels and, later, battle rules. The API
+- **All logic that can be pure is, in `packages/domain`:** exercises, grading, levels and battle rules. The API
   stores and authorizes; the web app draws.
 
 ## Options considered

@@ -29,6 +29,8 @@ to be in, and a reason to try what's harder.
 - **Nothing is repeated while something new is left,** and what's caught is never taken back, whatever region it's from.
 - **The child chooses who keeps them company** among those they've caught, and changes it whenever they like. Until then
   it's their first starter or, without one, the last they caught.
+- **Battles are against common ones:** the first of each family, never legendary, new ones likelier than known ones
+  ([ADR-0007](0007-battles.md)).
 - **The server decides,** from a seed and what the child has caught (`packages/domain/src/pokemon`).
 
 ## Options considered

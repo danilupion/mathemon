@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { MOVES } from './battle.js';
 import { answerSchema } from './grading.js';
 import { CORRECTIONS, MAX_TRIES } from './round.js';
 import { FIRST_YEAR, LAST_YEAR, SKILL_CHOICES } from './skills.js';
@@ -28,6 +29,9 @@ export const correctionSchema = z.strictObject({ correction: z.enum(CORRECTIONS)
 /** How many tries a child has at each question, from the next round on. */
 export const triesSchema = z.strictObject({ tries: z.int().min(1).max(MAX_TRIES) });
 
+/** Whether a child's battles are against the clock, from the next question on. */
+export const battleClockSchema = z.strictObject({ battleClock: z.boolean() });
+
 /** What a family says of a skill; null to say nothing. */
 export const skillChoiceSchema = z.strictObject({ choice: z.enum(SKILL_CHOICES).nullable() });
 
@@ -38,6 +42,20 @@ export const newAttemptSchema = z.strictObject({
   /** Since the question was shown, as the app counted it. */
   durationMs: z.int().min(0).max(DAY_MS),
 });
+
+/** A battle about a skill, with one of the Pokémon the child has caught. */
+export const newBattleSchema = z.strictObject({
+  skill: z.string().min(1).max(60),
+  fighter: z.int().min(1).max(9999),
+});
+
+export const moveSchema = z.strictObject({ move: z.enum(MOVES) });
+
+/** An answer in a battle, to the question it names. */
+export const battleAnswerSchema = newAttemptSchema.extend({ question: z.uuid() });
+
+/** Whether to throw a Poké Ball at the one that was beaten, or keep it. */
+export const ballSchema = z.strictObject({ throw: z.boolean() });
 
 /** Why someone goes to Google: to get in, with an account made the first time, or to delete it. */
 export const signInSchema = z.strictObject({

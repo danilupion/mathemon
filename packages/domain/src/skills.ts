@@ -34,6 +34,8 @@ export interface Skill {
   readonly pokemon: readonly [PokemonType, PokemonType];
   /** The number of the Pokémon that stands for it, which is mainly of the first type. */
   readonly mascot: number;
+  /** The time a battle gives for a question of its first level and of its last: plenty for who knows how it's done. */
+  readonly seconds: readonly [number, number];
   readonly levels: readonly Level[];
 }
 

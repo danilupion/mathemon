@@ -7,6 +7,8 @@ import type { ColumnType } from 'kysely';
 
 export type AppCorrection = 'each' | 'end';
 
+export type AppMove = 'attack' | 'defend' | 'strong';
+
 export type AppRoundKind = 'practice' | 'quest';
 
 export type AppSkillChoice = 'hidden' | 'pinned';
@@ -45,7 +47,18 @@ export interface AppAttempts {
   verdict: AppVerdict;
 }
 
+export interface AppBattles {
+  child_id: string;
+  family_id: string;
+  fighter: number;
+  level: number;
+  rival: number;
+  round_id: string;
+  skill: string;
+}
+
 export interface AppChildren {
+  battle_clock: Generated<boolean>;
   companion: number | null;
   correction: Generated<AppCorrection>;
   created_at: Generated<Timestamp>;
@@ -86,10 +99,12 @@ export interface AppQuestions {
   family_id: string;
   id: Generated<string>;
   level: number;
+  move: AppMove | null;
   position: number;
   prompt: Json;
   response: Json;
   round_id: string;
+  seconds: number | null;
   seed: string;
   skill: string;
   solution: Json;
@@ -115,6 +130,7 @@ export interface AppSkillChoices {
 
 export interface DB {
   'app.attempts': AppAttempts;
+  'app.battles': AppBattles;
   'app.children': AppChildren;
   'app.encounters': AppEncounters;
   'app.families': AppFamilies;

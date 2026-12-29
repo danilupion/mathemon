@@ -169,6 +169,17 @@ const ProgressPage = async ({ params }: Props) => {
               }))}
             />
           )}
+          <SaveSelect
+            label={t('progress.clock')}
+            hint={t('progress.clockText')}
+            path={`/children/${child.id}/battle-clock`}
+            field="battleClock"
+            value={child.battleClock}
+            options={[
+              { value: true, label: t('progress.withClock') },
+              { value: false, label: t('progress.withoutClock') },
+            ]}
+          />
         </div>
       </section>
       <section className={stack()} aria-labelledby="choices">

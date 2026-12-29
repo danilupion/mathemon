@@ -1,8 +1,11 @@
 import type { DB } from '@mathemon/db/generated/db';
+import type { AskedQuestion } from '@mathemon/domain/exercise';
 import type { Skill } from '@mathemon/domain/skills';
 import type { EncounterView, HistoryPage, QuestionView, RoundView } from '@mathemon/domain/views';
 import type { Transaction } from 'kysely';
 
+import { ENOUGH_FOR_A_PART } from '@mathemon/domain/balls';
+import { battleAfter } from '@mathemon/domain/battle';
 import { blockSchema } from '@mathemon/domain/content';
 import {
   type Answer,
@@ -17,7 +20,6 @@ import {
 } from '@mathemon/domain/grading';
 import { currentLevel } from '@mathemon/domain/level';
 import { effortOf, meetPokemon } from '@mathemon/domain/pokemon/encounter';
-import { journeyOf } from '@mathemon/domain/pokemon/regions';
 import { speciesOf } from '@mathemon/domain/pokemon/species';
 import {
   type Correction,
@@ -30,14 +32,16 @@ import {
 import { sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
 
-import { caughtBy } from '../children/pokemon.js';
+import { ballsOf } from '../battles/balls.js';
+import { readTurns } from '../battles/turns.js';
+import { caughtBy, openedBy } from '../children/pokemon.js';
 import { finishedRounds } from '../progress/store.js';
 import { Refusal } from '../refusal.js';
 
 type Trx = Transaction<DB>;
 
 /** Whose round it is, as every row of it says. */
-interface Owner {
+export interface Owner {
   family_id: string;
   child_id: string;
 }
@@ -47,25 +51,30 @@ const hintOf = (solution: Solution, mistake: string | null): { hint?: string } =
   return hint === undefined ? {} : { hint };
 };
 
-interface Attempt {
+export interface Attempt {
   answer: Answer;
   verdict: Verdict;
   mistake: string | null;
 }
 
-/** A question as the child may see it: the solution comes out only once it's closed. */
-const questionView = (
+/**
+ * A question as the child may see it: the solution comes out only once it's closed, which it also is, without an
+ * answer, when its time ran out.
+ */
+export const questionView = (
   row: { id: string; position: number; prompt: unknown; response: unknown; solution: unknown },
   attempts: readonly Attempt[],
   tries: number,
+  isOver = false,
 ): QuestionView => {
   const solution = solutionSchema.parse(row.solution);
   const { mistakes: _, ...shown } = solution;
   const response = responseSchema.parse(row.response);
-  const state = questionState(
+  const { solved, closed } = questionState(
     attempts.map(({ verdict }) => verdict),
     triesFor(response, tries),
   );
+  const isClosed = closed || isOver;
   return {
     id: row.id,
     position: row.position,
@@ -76,10 +85,32 @@ const questionView = (
       verdict,
       ...hintOf(solution, mistake),
     })),
-    ...state,
-    ...(state.closed ? { solution: shown } : {}),
+    solved,
+    closed: isClosed,
+    ...(isClosed ? { solution: shown } : {}),
   };
 };
+
+/** A question as it's kept: whole, with where it came from. */
+export const questionRow = (
+  { family_id, child_id }: Owner,
+  round_id: string,
+  { position, skill, level }: { position: number; skill: Skill; level: number },
+  question: AskedQuestion,
+) => ({
+  family_id,
+  child_id,
+  round_id,
+  position,
+  skill: skill.id,
+  level,
+  exercise: question.exercise,
+  exercise_version: question.version,
+  seed: question.seed,
+  prompt: JSON.stringify(question.prompt),
+  response: JSON.stringify(question.response),
+  solution: JSON.stringify(question.solution),
+});
 
 /** Starts a practice round: every question is made and kept now, before any is answered. */
 export const startRound = async (
@@ -103,19 +134,9 @@ export const startRound = async (
   await trx
     .insertInto('app.questions')
     .values(
-      questions.map((question, index) => ({
-        ...owner,
-        round_id: id,
-        position: index + 1,
-        skill: skill.id,
-        level,
-        exercise: question.exercise,
-        exercise_version: question.version,
-        seed: question.seed,
-        prompt: JSON.stringify(question.prompt),
-        response: JSON.stringify(question.response),
-        solution: JSON.stringify(question.solution),
-      })),
+      questions.map((question, index) =>
+        questionRow(owner, id, { position: index + 1, skill, level }, question),
+      ),
     )
     .execute();
   return id;
@@ -143,6 +164,7 @@ export const readRound = async (trx: Trx, id: string): Promise<RoundView> => {
     .selectFrom('app.rounds')
     .select(['id', 'child_id', 'correction', 'tries', 'started_at', 'finished_at'])
     .where('id', '=', id)
+    .where('kind', '=', 'practice')
     .executeTakeFirst();
   const questions = await trx
     .selectFrom('app.questions')
@@ -206,9 +228,10 @@ export const forPlayer = (round: RoundView): RoundView =>
         })),
       };
 
-/** Keeps an answer, graded, and returns its question's round. */
+/** Keeps an answer, graded, and returns its question's round, which has to be of that kind. */
 export const answerQuestion = async (
   trx: Trx,
+  kind: 'practice' | 'quest',
   questionId: string,
   { answer, durationMs }: { answer: Answer; durationMs: number },
 ): Promise<string> => {
@@ -217,6 +240,7 @@ export const answerQuestion = async (
     .innerJoin('app.rounds as r', 'r.id', 'q.round_id')
     .select(['q.family_id', 'q.child_id', 'q.round_id', 'q.response', 'q.solution', 'r.tries'])
     .where('q.id', '=', questionId)
+    .where('r.kind', '=', kind)
     .executeTakeFirst();
   if (!question) {
     throw new Refusal('notFound');
@@ -255,8 +279,10 @@ const perfectRounds = async (
   const { rounds } = await trx
     .selectFrom('app.encounters as e')
     .innerJoin('app.questions as q', 'q.round_id', 'e.round_id')
+    .innerJoin('app.rounds as r', 'r.id', 'e.round_id')
     .select((eb) => eb.fn.count<string>('e.round_id').distinct().as('rounds'))
     .where('e.child_id', '=', child)
+    .where('r.kind', '=', 'practice')
     .where('e.caught', '=', true)
     .where('q.skill', '=', skill)
     .where('q.level', '>=', level)
@@ -314,18 +340,17 @@ export const finishRound = async (
       caught: isCaught,
     })
     .execute();
-  const before = journeyOf(caught).here;
-  const { here } = journeyOf(isCaught ? new Set([...caught, species]) : caught);
   return {
     ...encounterView(species, isCaught),
-    ...(here === before ? {} : { opened: { name: here.name, starters: here.starters } }),
+    ...(isCaught ? openedBy(caught, species) : {}),
     ...(reached > own ? { levelUp: reached } : {}),
+    balls: { ...(await ballsOf(trx, owner.child_id)), earned: firstTry >= ENOUGH_FOR_A_PART },
   };
 };
 
 const PAGE = 20;
 
-/** The rounds a child answered something in, newest first; ids are in the order rounds started. */
+/** The rounds and battles a child answered something in, newest first; ids are in the order rounds started. */
 export const readHistory = async (
   trx: Trx,
   child: string,
@@ -336,19 +361,21 @@ export const readHistory = async (
     .innerJoin('app.questions as q', 'q.round_id', 'r.id')
     .leftJoin('app.attempts as a', 'a.question_id', 'q.id')
     .leftJoin('app.encounters as e', 'e.round_id', 'r.id')
+    .leftJoin('app.battles as b', 'b.round_id', 'r.id')
     .where('r.child_id', '=', child)
-    .where('r.kind', '=', 'practice')
     .$if(before !== undefined, (query) => query.where('r.id', '<', before as string))
-    .groupBy(['r.id', 'e.id'])
+    .groupBy(['r.id', 'e.id', 'b.round_id'])
     .having((eb) => eb(eb.fn.count('a.id'), '>', '0'))
     .select((eb) => [
       'r.id',
       'r.started_at',
       'r.finished_at',
+      'r.kind',
       'e.species',
       'e.caught',
       eb.fn.min('q.skill').as('skill'),
-      eb.fn.min('q.level').as('level'),
+      // A battle's own, since its strong attack asks at the next one.
+      eb.fn.coalesce('b.level', eb.fn.min('q.level')).as('level'),
       eb.fn.count<string>('q.id').distinct().as('questions'),
       eb.fn.count<string>('q.id').distinct().filterWhere('a.verdict', '=', 'correct').as('solved'),
       eb.fn
@@ -362,6 +389,10 @@ export const readHistory = async (
     .limit(PAGE + 1)
     .execute();
   const page = rows.slice(0, PAGE);
+  const turns = await readTurns(
+    trx,
+    page.filter(({ kind }) => kind === 'quest').map(({ id }) => id),
+  );
   return {
     rounds: page.map((row) => ({
       id: row.id,
@@ -375,6 +406,10 @@ export const readHistory = async (
       firstTry: row.finished_at === null ? 0 : Number(row.first_try),
       encounter:
         row.species === null || row.caught === null ? null : encounterView(row.species, row.caught),
+      battle:
+        row.kind === 'quest'
+          ? { won: battleAfter(turns.get(row.id) ?? []).winner === 'child' }
+          : null,
     })),
     next: rows.length > PAGE ? (page.at(-1)?.id ?? null) : null,
   };

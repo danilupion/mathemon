@@ -56,7 +56,12 @@ export const roundRoutes =
     scope.post('/questions/:id/attempts', async (request, reply) =>
       signedIn(request, reply, async (trx): Promise<AnsweredView> => {
         const { id } = parse(idParams, request.params);
-        const roundId = await answerQuestion(trx, id, parse(newAttemptSchema, request.body));
+        const roundId = await answerQuestion(
+          trx,
+          'practice',
+          id,
+          parse(newAttemptSchema, request.body),
+        );
         const round = await readRound(trx, roundId);
         const { questions } = forPlayer(round);
         const question = questions.find((candidate) => candidate.id === id);

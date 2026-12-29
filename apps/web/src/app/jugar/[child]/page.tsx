@@ -5,7 +5,9 @@ import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { css, cx } from 'styled-system/css';
 
-import { getChild, getPokedex, getSkills } from '@/data';
+import { ballToShow } from '@/battle/ball-to-show';
+import { BallParts } from '@/battle/BallParts';
+import { getBattles, getChild, getPokedex, getSkills } from '@/data';
 import { TEACHER } from '@/learn/teacher';
 import { caughtOf } from '@/pokedex/caught';
 import { GUIDE } from '@/pokedex/guide';
@@ -45,9 +47,13 @@ const ChildPage = async ({ params }: PageProps<'/jugar/[child]'>) => {
     return <Starters child={child} region={arrivedIn} />;
   }
   const t = await getTranslations('child');
+  const battle = await getTranslations('battle');
   const caught = caughtOf(pokedex);
   const { here, next } = journeyOf(caught);
-  const states = await getSkills(child.id);
+  const [states, { balls, current }] = await Promise.all([
+    getSkills(child.id),
+    getBattles(child.id),
+  ]);
   const pinned = pinnedFor(child.schoolYear, states);
   const isPinned = ({ skill }: SkillToPlay): boolean => states.get(skill.id)?.choice === 'pinned';
   const topics = topicsFor(child.schoolYear, states);
@@ -83,6 +89,19 @@ const ChildPage = async ({ params }: PageProps<'/jugar/[child]'>) => {
           : now.map(({ topic, now: skills }) => (
               <TopicTile key={topic.id} topic={topic} now={skills} child={child.id} />
             ))}
+        <li className={cx(tile, css({ '--tone': 'token(colors.type.fighting)' }))}>
+          <Link href={`/jugar/${child.id}/combate`} data-face className={face}>
+            <BallParts parts={ballToShow(balls)} />
+            <span className={tileName}>{battle('tile')}</span>
+            <span className={css({ fontSize: 'sm' })}>
+              {current === null
+                ? balls.balls > 0
+                  ? battle('balls', { balls: balls.balls })
+                  : battle(`missing${balls.parts as 0 | 1 | 2}`)
+                : battle('halfWay')}
+            </span>
+          </Link>
+        </li>
         <li className={cx(tile, css({ '--tone': 'token(colors.type.psychic)' }))}>
           <Link href={`/jugar/${child.id}/aprender`} data-face className={face}>
             <PokemonImage species={TEACHER} alt="" />

@@ -10,7 +10,7 @@ import { ErrorNotice } from '@/ui/ErrorNotice';
 import { control, muted, stack } from '@/ui/styles';
 import { useHydrated } from '@/ui/useHydrated';
 
-type Value = string | number | null;
+type Value = string | number | boolean | null;
 
 /** As the page's own control knows it. */
 const keyOf = (value: Value): string => String(value ?? '');

@@ -5,6 +5,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import type { Auth } from './auth/auth.js';
 
 import { authRoutes } from './auth/routes.js';
+import { battleRoutes } from './battles/routes.js';
 import { pokemonRoutes } from './children/pokemon.js';
 import { childRoutes } from './children/routes.js';
 import { progressRoutes } from './progress/routes.js';
@@ -69,6 +70,7 @@ export const buildApp = ({ logger = false, appOrigin, db, auth }: AppOptions): F
       await api.register(childRoutes(signedIn));
       await api.register(pokemonRoutes(signedIn));
       await api.register(roundRoutes(signedIn));
+      await api.register(battleRoutes(signedIn));
       await api.register(progressRoutes(signedIn));
     },
     { prefix: '/api' },

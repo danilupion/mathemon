@@ -1,3 +1,5 @@
+import type { Balls } from './balls.js';
+import type { Move, Outcome } from './battle.js';
 import type { Block } from './content.js';
 import type { Answer, Response, SolutionShown, Verdict } from './grading.js';
 import type { Correction } from './round.js';
@@ -14,6 +16,8 @@ export interface ChildView {
   readonly correction: Correction;
   /** At each question, when it's corrected as they go. */
   readonly tries: number;
+  /** Whether their battles are against the clock. */
+  readonly battleClock: boolean;
 }
 
 /** Where a child is in a skill. */
@@ -84,15 +88,23 @@ export interface QuestionView {
   readonly solution?: SolutionView;
 }
 
+/** A region that has just opened, and the three to choose from there. */
+export interface OpenedView {
+  readonly name: string;
+  readonly starters: readonly number[];
+}
+
 /** The Pokémon a round led to. */
 export interface EncounterView {
   readonly species: number;
   readonly name: string;
   readonly caught: boolean;
-  /** The region that catching it has just opened, and the three to choose from there. */
-  readonly opened?: { readonly name: string; readonly starters: readonly number[] };
+  /** By catching it just now. */
+  readonly opened?: OpenedView;
   /** The level of the skill that the round has just raised the child to. */
   readonly levelUp?: number;
+  /** The Poké Balls the child has after the round, and whether it has given them a part of one. */
+  readonly balls?: Balls & { readonly earned: boolean };
 }
 
 export interface RoundView {
@@ -129,6 +141,64 @@ export interface RoundSummary {
   /** Solved without needing another try, which is what catches the Pokémon. */
   readonly firstTry: number;
   readonly encounter: EncounterView | null;
+  /** Null when it was a round of practice. */
+  readonly battle: { readonly won: boolean } | null;
+}
+
+/** One of the two in a battle, and the hits it can still take. */
+export interface FighterView {
+  readonly species: number;
+  readonly name: string;
+  readonly lives: number;
+  /** What its attack is called. */
+  readonly attack: string;
+}
+
+/** A turn that's over, with its question's solution. */
+export interface TurnView {
+  readonly move: Move;
+  readonly outcome: Outcome;
+  readonly question: QuestionView;
+}
+
+export interface BattleEndView {
+  readonly won: boolean;
+  /** `waiting` when it was beaten and there's a ball to throw: the child says whether to. */
+  readonly rival: 'waiting' | 'caught' | 'gone';
+  /** They don't have it yet. */
+  readonly isNew: boolean;
+  readonly turns: readonly TurnView[];
+  /** By catching it just now. */
+  readonly opened?: OpenedView;
+}
+
+export interface BattleView {
+  readonly id: string;
+  readonly childId: string;
+  readonly skill: string;
+  readonly level: number;
+  readonly child: FighterView & { readonly strong: string };
+  readonly rival: FighterView;
+  /** What the child can do now: nothing while there's a question to answer, or once it's over. */
+  readonly moves: readonly Move[];
+  /** The one to answer now, with the time there was for it and what's left; without a clock, null. */
+  readonly question:
+    | (QuestionView & {
+        readonly move: Move;
+        readonly clock: { readonly totalMs: number; readonly leftMs: number } | null;
+      })
+    | null;
+  /** How the last turn went. */
+  readonly last: TurnView | null;
+  readonly end: BattleEndView | null;
+  readonly balls: Balls;
+}
+
+/** What a child needs to know before a battle. */
+export interface BattlesView {
+  readonly balls: Balls;
+  /** The one they left half way. */
+  readonly current: string | null;
 }
 
 /** One page of the history, newest first; `next` is what to ask for the following one with. */

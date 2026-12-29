@@ -28,7 +28,10 @@ export interface FinishedRound extends PlayedRound {
   finishedAt: Date;
 }
 
-/** Every round a child finished, or those of one skill, in the order they ended. */
+/**
+ * Every round of practice a child finished, or those of one skill, in the order they ended. A battle, against the clock
+ * and with harder questions in between, says nothing of their level.
+ */
 export const finishedRounds = async (
   trx: Trx,
   child: string,
@@ -42,6 +45,7 @@ export const finishedRounds = async (
         join.onRef('a.question_id', '=', 'q.id').on('a.number', '=', 1),
       )
       .where('r.child_id', '=', child)
+      .where('r.kind', '=', 'practice')
       .where('r.finished_at', 'is not', null)
       .$if(skill !== undefined, (query) => query.where('q.skill', '=', skill ?? ''))
       .groupBy(['r.id', 'q.skill', 'q.level'])

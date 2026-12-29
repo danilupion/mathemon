@@ -14,17 +14,23 @@ export const Reviewed = ({
   question,
   tries,
   isExplained = false,
+  isLate = false,
 }: {
   question: QuestionView;
   /** How many its round gave. */
   tries: number;
   /** With how it's done already in sight. */
   isExplained?: boolean;
+  /** Its time ran out, whatever was answered. */
+  isLate?: boolean;
 }) => {
   const t = useTranslations('review');
   const { attempts, solution, prompt, response } = question;
-  const solved = question.solved === true;
-  const result = (): 'right' | 'firstTry' | 'secondTry' | 'thirdTry' | 'notSolved' => {
+  const solved = question.solved === true && !isLate;
+  const result = (): 'right' | 'firstTry' | 'secondTry' | 'thirdTry' | 'notSolved' | 'late' => {
+    if (isLate) {
+      return 'late';
+    }
     if (!solved) {
       return 'notSolved';
     }

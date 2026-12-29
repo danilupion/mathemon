@@ -3,7 +3,7 @@
 School exercises for children of any subject and year, with every answer kept, and Pokémon to catch along the way.
 
 - Scope: `docs/BRIEF.md` · Milestones and state: `docs/PLAN.md` · Decisions: `docs/adr/` (0001 stack, 0002 database and
-  isolation, 0003 exercises, 0004 sign-in, 0005 Pokémon, 0006 correcting and levels)
+  isolation, 0003 exercises, 0004 sign-in, 0005 Pokémon, 0006 correcting and levels, 0007 battles)
 
 ## Non-negotiables
 
@@ -24,11 +24,12 @@ School exercises for children of any subject and year, with every answer kept, a
 ## Layout
 
 - `packages/domain`: pure logic. `exercises/` (what can be asked), `catalogue/` (subjects, topics, skills, levels),
-  `grading.ts` (kinds of answer), `content.ts` (what a question shows), `numbers.ts`, `round.ts`
+  `grading.ts` (kinds of answer), `content.ts` (what a question shows), `numbers.ts`, `round.ts`, `battle.ts`,
+  `balls.ts`
 - `packages/db`: Kysely, generated types, `withActor`; database tests in `packages/db/tests`
 - `db/migrations/*.sql` (dbmate, forward-only) and `db/schema.sql` (generated dump; review it in every change)
-- `apps/api`: Fastify, the only code touching Postgres (`auth/`, `children/`, `rounds/`); its database tests are in
-  `apps/api/tests`, and `dev/` stands in for Google in development and tests
+- `apps/api`: Fastify, the only code touching Postgres (`auth/`, `children/`, `rounds/`, `progress/`, `battles/`); its
+  database tests are in `apps/api/tests`, and `dev/` stands in for Google in development and tests
 - `apps/web`: Next.js and Panda CSS. Controls are the browser's own, styled in `src/ui`; no component library
 - `packages/i18n`: every text (`messages/es.json`)
 - `e2e`: Playwright on the standalone build, tablet and phone, with axe on every screen

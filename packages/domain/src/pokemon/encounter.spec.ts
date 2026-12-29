@@ -6,7 +6,15 @@ import type { Region } from './regions.js';
 import type { Species } from './species.js';
 
 import { SKILLS } from '../catalogue/index.js';
-import { type Effort, effortOf, leftToCatch, meetPokemon, wildPokemon } from './encounter.js';
+import {
+  type Effort,
+  effortOf,
+  leftToCatch,
+  meetPokemon,
+  meetRival,
+  wildPokemon,
+} from './encounter.js';
+import { attacksOf } from './moves.js';
 import { isFrom, journeyOf, REGIONS, speciesFrom } from './regions.js';
 import { SPECIES, speciesOf } from './species.js';
 
@@ -254,5 +262,59 @@ describe('a round', () => {
     const meet = () =>
       meetPokemon({ skill: skillOf('division'), effort: 'own', caught: NOTHING, seed: 'a' });
     expect(meet()).toEqual(meet());
+  });
+});
+
+describe('the rival of a battle', () => {
+  const rivals = (id: string, caught: ReadonlySet<number>, count = 400) =>
+    Array.from({ length: count }, (_, index) =>
+      meetRival({ skill: skillOf(id), caught, seed: `rival ${index}` }),
+    );
+
+  it('is a common one, from the regions that are open', () => {
+    for (const { number, evolvesFrom, legendary } of rivals('addition', NOTHING)) {
+      expect({ evolvesFrom, legendary }).toEqual({ evolvesFrom: undefined, legendary: false });
+      expect(isFrom(kanto, number)).toBe(true);
+    }
+    const farther = rivals('addition', new Set(some(kanto, 51)));
+    expect(farther.some(({ number }) => isFrom(johto, number))).toBe(true);
+    expect(farther.some(({ number }) => isFrom(kanto, number))).toBe(true);
+  });
+
+  it('mostly lives where the skill does', () => {
+    const [first, second] = skillOf('addition').pokemon;
+    const met = rivals('addition', NOTHING);
+    const atHome = met.filter(({ types }) => types.includes(first) || types.includes(second));
+    expect(atHome.length / met.length).toBeGreaterThan(0.7);
+    expect(atHome.length).toBeLessThan(met.length);
+  });
+
+  it('is more often one they do not have, but not always', () => {
+    const common = speciesFrom(kanto).filter(
+      ({ evolvesFrom, legendary }) => evolvesFrom === undefined && !legendary,
+    );
+    // The ones battles can give: well under what the round with everything right does.
+    expect(common).toHaveLength(63);
+    const caught = new Set(common.slice(0, 31).map(({ number }) => number));
+    const fresh = rivals('addition', caught).filter(({ number }) => !caught.has(number)).length;
+    expect(fresh / 400).toBeGreaterThan(0.5);
+    expect(fresh / 400).toBeLessThan(0.95);
+  });
+
+  it('is there for every skill, wherever the child is', () => {
+    const everything = new Set(SPECIES.map(({ number }) => number));
+    for (const skill of skills) {
+      for (const caught of [NOTHING, everything]) {
+        expect(meetRival({ skill, caught, seed: 'r' }).legendary).toBe(false);
+      }
+    }
+  });
+});
+
+describe('the attacks', () => {
+  it('are two for each Pokémon, by its main type', () => {
+    expect(SPECIES.every((species) => new Set(Object.values(attacksOf(species))).size === 2)).toBe(
+      true,
+    );
   });
 });

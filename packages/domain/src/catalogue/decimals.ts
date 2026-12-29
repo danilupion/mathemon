@@ -31,6 +31,7 @@ export const decimals: Topic = {
       pokemon: ['normal', 'fairy'],
       // Smeargle: it paints.
       mascot: 235,
+      seconds: [30, 45],
       levels: [
         { name: 'Como fracción', year: 4, exercises: [shadedFraction({ parts: 10 })] },
         { name: 'Con decimales', year: 5, exercises: [shadedDecimal({})] },
@@ -43,6 +44,7 @@ export const decimals: Topic = {
       pokemon: ['bug', 'flying'],
       // Caterpie, which turns into Butterfree.
       mascot: 10,
+      seconds: [30, 120],
       levels: [
         {
           name: 'Entre 10 y entre 100',
@@ -74,6 +76,7 @@ export const decimals: Topic = {
       pokemon: ['bug', 'flying'],
       // Butterfree, which was Caterpie.
       mascot: 12,
+      seconds: [40, 60],
       levels: [
         {
           name: 'Décimas y centésimas',
@@ -94,6 +97,7 @@ export const decimals: Topic = {
       pokemon: ['electric', 'fairy'],
       // Plusle: always in a pair.
       mascot: 311,
+      seconds: [90, 120],
       levels: [
         {
           name: 'Parejas',
@@ -115,6 +119,7 @@ export const decimals: Topic = {
       pokemon: ['fighting', 'psychic'],
       // Meditite: balance.
       mascot: 307,
+      seconds: [30, 45],
       levels: [
         { name: '¿Cuál es mayor?', year: 6, exercises: [compareTogether({})] },
         { name: 'Ordenar', year: 6, exercises: [orderTogether({ count: 4 })] },
@@ -128,6 +133,7 @@ export const decimals: Topic = {
       pokemon: ['normal', 'dark'],
       // Meowth: coins.
       mascot: 52,
+      seconds: [120, 150],
       levels: [
         {
           name: 'Medidas y distancias',

@@ -59,6 +59,19 @@ CREATE TYPE app.correction AS ENUM (
 ALTER TYPE app.correction OWNER TO mathemon_owner;
 
 --
+-- Name: move; Type: TYPE; Schema: app; Owner: mathemon_owner
+--
+
+CREATE TYPE app.move AS ENUM (
+    'attack',
+    'strong',
+    'defend'
+);
+
+
+ALTER TYPE app.move OWNER TO mathemon_owner;
+
+--
 -- Name: round_kind; Type: TYPE; Schema: app; Owner: mathemon_owner
 --
 
@@ -263,6 +276,27 @@ CREATE TABLE app.attempts (
 ALTER TABLE app.attempts OWNER TO mathemon_owner;
 
 --
+-- Name: battles; Type: TABLE; Schema: app; Owner: mathemon_owner
+--
+
+CREATE TABLE app.battles (
+    round_id uuid NOT NULL,
+    family_id uuid NOT NULL,
+    child_id uuid NOT NULL,
+    skill text NOT NULL,
+    level smallint NOT NULL,
+    fighter smallint NOT NULL,
+    rival smallint NOT NULL,
+    CONSTRAINT battles_fighter_check CHECK ((fighter > 0)),
+    CONSTRAINT battles_level_check CHECK ((level > 0)),
+    CONSTRAINT battles_rival_check CHECK ((rival > 0)),
+    CONSTRAINT battles_skill_check CHECK ((skill <> ''::text))
+);
+
+
+ALTER TABLE app.battles OWNER TO mathemon_owner;
+
+--
 -- Name: children; Type: TABLE; Schema: app; Owner: mathemon_owner
 --
 
@@ -275,6 +309,7 @@ CREATE TABLE app.children (
     companion smallint,
     correction app.correction DEFAULT 'end'::app.correction NOT NULL,
     tries smallint DEFAULT 1 NOT NULL,
+    battle_clock boolean DEFAULT true NOT NULL,
     CONSTRAINT children_companion_check CHECK ((companion > 0)),
     CONSTRAINT children_nickname_check CHECK (((nickname = btrim(nickname)) AND ((length(nickname) >= 1) AND (length(nickname) <= 30)))),
     CONSTRAINT children_school_year_check CHECK (((school_year >= 1) AND (school_year <= 10))),
@@ -350,13 +385,17 @@ CREATE TABLE app.questions (
     response jsonb NOT NULL,
     solution jsonb NOT NULL,
     asked_at timestamp with time zone DEFAULT now() NOT NULL,
+    move app.move,
+    seconds smallint,
     CONSTRAINT questions_check CHECK (((solution ->> 'kind'::text) = (response ->> 'kind'::text))),
     CONSTRAINT questions_exercise_check CHECK ((exercise <> ''::text)),
     CONSTRAINT questions_exercise_version_check CHECK ((exercise_version > 0)),
     CONSTRAINT questions_level_check CHECK ((level > 0)),
+    CONSTRAINT questions_only_battles_have_a_clock CHECK (((seconds IS NULL) OR (move IS NOT NULL))),
     CONSTRAINT questions_position_check CHECK (("position" > 0)),
     CONSTRAINT questions_prompt_check CHECK ((jsonb_typeof(prompt) = 'array'::text)),
     CONSTRAINT questions_response_check CHECK ((response ? 'kind'::text)),
+    CONSTRAINT questions_seconds_check CHECK ((seconds > 0)),
     CONSTRAINT questions_skill_check CHECK ((skill <> ''::text))
 );
 
@@ -539,6 +578,14 @@ ALTER TABLE ONLY app.attempts
 
 ALTER TABLE ONLY app.attempts
     ADD CONSTRAINT attempts_question_id_number_key UNIQUE (question_id, number);
+
+
+--
+-- Name: battles battles_pkey; Type: CONSTRAINT; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY app.battles
+    ADD CONSTRAINT battles_pkey PRIMARY KEY (round_id);
 
 
 --
@@ -755,6 +802,13 @@ CREATE INDEX questions_by_skill ON app.questions USING btree (family_id, child_i
 
 
 --
+-- Name: rounds_one_open_battle; Type: INDEX; Schema: app; Owner: mathemon_owner
+--
+
+CREATE UNIQUE INDEX rounds_one_open_battle ON app.rounds USING btree (family_id, child_id) WHERE ((kind = 'quest'::app.round_kind) AND (finished_at IS NULL));
+
+
+--
 -- Name: accounts_user_id_idx; Type: INDEX; Schema: auth; Owner: mathemon_owner
 --
 
@@ -797,6 +851,13 @@ CREATE TRIGGER forbid_update BEFORE UPDATE ON app.attempts FOR EACH ROW EXECUTE 
 
 
 --
+-- Name: battles forbid_update; Type: TRIGGER; Schema: app; Owner: mathemon_owner
+--
+
+CREATE TRIGGER forbid_update BEFORE UPDATE ON app.battles FOR EACH ROW EXECUTE FUNCTION private.forbid_update();
+
+
+--
 -- Name: encounters forbid_update; Type: TRIGGER; Schema: app; Owner: mathemon_owner
 --
 
@@ -823,6 +884,14 @@ CREATE TRIGGER next_attempt BEFORE INSERT ON app.attempts FOR EACH ROW EXECUTE F
 
 ALTER TABLE ONLY app.attempts
     ADD CONSTRAINT attempts_family_id_child_id_question_id_fkey FOREIGN KEY (family_id, child_id, question_id) REFERENCES app.questions(family_id, child_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: battles battles_family_id_child_id_round_id_fkey; Type: FK CONSTRAINT; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE ONLY app.battles
+    ADD CONSTRAINT battles_family_id_child_id_round_id_fkey FOREIGN KEY (family_id, child_id, round_id) REFERENCES app.rounds(family_id, child_id, id) ON DELETE CASCADE;
 
 
 --
@@ -912,6 +981,12 @@ ALTER TABLE ONLY auth.sessions
 ALTER TABLE app.attempts ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: battles; Type: ROW SECURITY; Schema: app; Owner: mathemon_owner
+--
+
+ALTER TABLE app.battles ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: children; Type: ROW SECURITY; Schema: app; Owner: mathemon_owner
 --
 
@@ -940,6 +1015,13 @@ ALTER TABLE app.family_members ENABLE ROW LEVEL SECURITY;
 --
 
 CREATE POLICY own_family ON app.attempts TO mathemon_app USING ((family_id = ( SELECT private.my_family() AS my_family))) WITH CHECK ((family_id = ( SELECT private.my_family() AS my_family)));
+
+
+--
+-- Name: battles own_family; Type: POLICY; Schema: app; Owner: mathemon_owner
+--
+
+CREATE POLICY own_family ON app.battles TO mathemon_app USING ((family_id = ( SELECT private.my_family() AS my_family))) WITH CHECK ((family_id = ( SELECT private.my_family() AS my_family)));
 
 
 --
@@ -1043,6 +1125,14 @@ REVOKE USAGE ON SCHEMA public FROM PUBLIC;
 
 REVOKE ALL ON TYPE app.correction FROM PUBLIC;
 GRANT ALL ON TYPE app.correction TO mathemon_app;
+
+
+--
+-- Name: TYPE move; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+REVOKE ALL ON TYPE app.move FROM PUBLIC;
+GRANT ALL ON TYPE app.move TO mathemon_app;
 
 
 --
@@ -1178,6 +1268,13 @@ GRANT INSERT(duration_ms) ON TABLE app.attempts TO mathemon_app;
 
 
 --
+-- Name: TABLE battles; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT SELECT,INSERT ON TABLE app.battles TO mathemon_app;
+
+
+--
 -- Name: TABLE children; Type: ACL; Schema: app; Owner: mathemon_owner
 --
 
@@ -1224,6 +1321,13 @@ GRANT UPDATE(correction) ON TABLE app.children TO mathemon_app;
 --
 
 GRANT UPDATE(tries) ON TABLE app.children TO mathemon_app;
+
+
+--
+-- Name: COLUMN children.battle_clock; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT UPDATE(battle_clock) ON TABLE app.children TO mathemon_app;
 
 
 --
@@ -1378,6 +1482,20 @@ GRANT INSERT(response) ON TABLE app.questions TO mathemon_app;
 --
 
 GRANT INSERT(solution) ON TABLE app.questions TO mathemon_app;
+
+
+--
+-- Name: COLUMN questions.move; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT INSERT(move) ON TABLE app.questions TO mathemon_app;
+
+
+--
+-- Name: COLUMN questions.seconds; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT INSERT(seconds) ON TABLE app.questions TO mathemon_app;
 
 
 --

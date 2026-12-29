@@ -127,3 +127,30 @@ export const meetPokemon = ({ skill, effort, caught, seed }: MeetOptions): Speci
   ].find((group) => group.length > 0);
   return pickOne(candidates ?? wild, EVOLVED_WEIGHTS[effort], rng);
 };
+
+/** How much likelier one they don't have yet is to turn up in a battle. */
+const NEW_WEIGHT = 3;
+
+/**
+ * The wild one of a battle: always a common one, the first of its family and never legendary, which take a round with
+ * everything right. Like after a round, most live where the skill's types do and in the region where the child is.
+ */
+export const meetRival = ({ skill, caught, seed }: Omit<MeetOptions, 'effort'>): Species => {
+  const rng = seededRng(seed);
+  const { open, here } = journeyOf(caught);
+  const common = SPECIES.filter(
+    (species) =>
+      species.evolvesFrom === undefined &&
+      !species.legendary &&
+      open.some((region) => isFrom(region, species.number)),
+  );
+  const isHereFirst = rng.int(1, 100) <= 100 * HERE;
+  const isVisitor = rng.int(1, 100) <= 100 * VISITORS;
+  const near = common.filter(({ number }) => !isHereFirst || isFrom(here, number));
+  const atHome = near.filter((species) => isOfType(species, skill.pokemon));
+  return rng.pick(
+    (isVisitor || atHome.length === 0 ? near : atHome).flatMap((species) =>
+      Array.from({ length: caught.has(species.number) ? 1 : NEW_WEIGHT }, () => species),
+    ),
+  );
+};

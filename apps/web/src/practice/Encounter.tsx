@@ -7,18 +7,48 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { css, cx } from 'styled-system/css';
 
+import { BallParts } from '@/battle/BallParts';
 import { PokemonImage } from '@/pokedex/PokemonImage';
 import { Meadow } from '@/ui/Meadow';
-import { button, card, stack, subtitle, title } from '@/ui/styles';
+import { button, card, row, stack, subtitle, title } from '@/ui/styles';
 
 import type { RoundNames } from './Round';
 
+import { Opened } from './Opened';
 import { Reviewed } from './Reviewed';
 import { StartRound } from './StartRound';
 
+/** The part of a Poké Ball that the round has given, or what it takes to get one. */
+const EarnedPart = ({
+  child,
+  balls: { balls, parts, earned },
+}: {
+  child: string;
+  balls: NonNullable<EncounterView['balls']>;
+}) => {
+  const t = useTranslations('battle');
+  const isWhole = earned && parts === 0;
+  return (
+    <div
+      className={cx(
+        row,
+        css({ justifyContent: 'center', px: '4', py: '3', bg: 'sunken', borderRadius: '2xl' }),
+      )}
+    >
+      <BallParts parts={isWhole ? 3 : parts} className={css({ boxSize: '12', flexShrink: '0' })} />
+      <p>{t(earned ? `earned${parts as 0 | 1 | 2}` : 'notEarned', { balls })}</p>
+      {isWhole && (
+        <Link href={`/jugar/${child}/combate`} className={button({ look: 'outline' })}>
+          {t('goToBattle')}
+        </Link>
+      )}
+    </div>
+  );
+};
+
 /** What turned up at the end of a round, and where to go from there. */
 export const Encounter = ({
-  encounter: { species, name, caught, opened, levelUp },
+  encounter: { species, name, caught, opened, levelUp, balls },
   questions,
   round,
   names,
@@ -68,40 +98,8 @@ export const Encounter = ({
           : t(round.tries > 1 ? 'fledTextFirst' : 'fledText', { solved: atFirst, total })}
       </p>
       {levelUp !== undefined && <p className={subtitle}>{t('levelUp', { level: levelUp })}</p>}
-      {opened && (
-        <section
-          aria-labelledby="opened"
-          className={cx(
-            stack(),
-            css({
-              w: 'full',
-              alignItems: 'center',
-              p: '5',
-              borderRadius: '2xl',
-              bg: 'sunken',
-              animation: 'arrive 0.6s 0.8s ease-out backwards',
-            }),
-          )}
-        >
-          <h2 id="opened" className={subtitle}>
-            {t('opened', { region: opened.name })}
-          </h2>
-          <div className={css({ display: 'flex', w: 'full', justifyContent: 'center', gap: '2' })}>
-            {opened.starters.map((starter) => (
-              <PokemonImage
-                key={starter}
-                species={starter}
-                alt=""
-                className={css({ minW: '0', flex: '1', maxW: '32' })}
-              />
-            ))}
-          </div>
-          <p>{t('openedText')}</p>
-          <Link href={`/jugar/${round.childId}`} className={button({ size: 'lg' })}>
-            {t('chooseStarter')}
-          </Link>
-        </section>
-      )}
+      {opened && <Opened opened={opened} child={round.childId} />}
+      {balls && <EarnedPart child={round.childId} balls={balls} />}
       <div
         className={css({ display: 'flex', flexWrap: 'wrap', gap: '3', justifyContent: 'center' })}
       >

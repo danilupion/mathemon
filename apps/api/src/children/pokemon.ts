@@ -1,5 +1,5 @@
 import type { DB } from '@mathemon/db/generated/db';
-import type { PokedexEntry, PokedexView } from '@mathemon/domain/views';
+import type { OpenedView, PokedexEntry, PokedexView } from '@mathemon/domain/views';
 import type { FastifyInstance } from 'fastify';
 import type { Transaction } from 'kysely';
 
@@ -23,6 +23,14 @@ export const caughtBy = async (trx: Trx, child: string): Promise<ReadonlySet<num
     .where('caught', '=', true)
     .execute();
   return new Set(caught.map(({ species }) => species));
+};
+
+/** The region that catching one more opens, if it does. */
+export const openedBy = (caught: ReadonlySet<number>, species: number): { opened?: OpenedView } => {
+  const { here } = journeyOf(new Set([...caught, species]));
+  return here === journeyOf(caught).here
+    ? {}
+    : { opened: { name: here.name, starters: here.starters } };
 };
 
 const readPokedex = async (trx: Trx, child: string): Promise<PokedexEntry[]> =>

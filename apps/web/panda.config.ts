@@ -94,6 +94,28 @@ export default defineConfig({
           '0%': { opacity: '1', transform: 'none' },
           '100%': { opacity: '0.35', transform: 'translateX(18%)' },
         },
+        // A battle's.
+        breathe: { '50%': { transform: 'translateY(-3%)' } },
+        attackRight: {
+          '35%': { transform: 'translateX(-12%)' },
+          '60%': { transform: 'translateX(55%) translateY(-10%) rotate(6deg)' },
+        },
+        attackLeft: {
+          '35%': { transform: 'translateX(12%)' },
+          '60%': { transform: 'translateX(-55%) translateY(-10%) rotate(-6deg)' },
+        },
+        hit: {
+          '20%, 60%': { transform: 'translateX(9%)', opacity: '0.35' },
+          '40%, 80%': { transform: 'translateX(-9%)', opacity: '1' },
+        },
+        dodge: { '50%': { transform: 'translateY(-32%) scale(0.94)' } },
+        faint: { '100%': { transform: 'translateY(28%) rotate(-12deg)', opacity: '0.35' } },
+        caughtBall: {
+          '0%': { transform: 'translate(-180%, -40%) rotate(-540deg) scale(0.6)' },
+          '35%': { transform: 'none' },
+          '50%, 80%': { transform: 'rotate(-18deg)' },
+          '65%, 95%': { transform: 'rotate(18deg)' },
+        },
       },
     },
   },

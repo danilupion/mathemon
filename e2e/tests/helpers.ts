@@ -101,6 +101,14 @@ export const lookUp = async (page: Page, position: number): Promise<Answer> => {
   return rightAnswer(solutionSchema.parse(row?.solution));
 };
 
+/** A number that can't be right: with a fixed one, now and then it is. */
+export const wrongInstead = (right: Answer): Answer => {
+  if (right.kind !== 'number') {
+    throw new Error(`No wrong answer for a ${right.kind}`);
+  }
+  return { ...right, text: `${right.text}1` };
+};
+
 /** Writes, chooses or places an answer, and sends it. What's written goes from box to box with Enter. */
 export const give = async (page: Page, answer: Answer): Promise<void> => {
   const write = async (texts: readonly string[]): Promise<void> => {
@@ -124,7 +132,9 @@ export const give = async (page: Page, answer: Answer): Promise<void> => {
       for (const item of answer.items) {
         await items.nth(item).click();
       }
-      return page.getByRole('button', { name: /^(Comprobar|Siguiente|Entregar)$/ }).click();
+      return page
+        .getByRole('button', { name: /^(Comprobar|Siguiente|Entregar|¡Atacar!|¡Esquivar!)$/ })
+        .click();
     }
   }
 };
@@ -148,6 +158,45 @@ export const playedAMonthAgo = async (page: Page): Promise<void> => {
   );
 };
 
+/** As if the child whose page this is had finished so many rounds of sums with half of the answers right. */
+export const practiseHalfWell = async (page: Page, rounds: number): Promise<void> => {
+  await query(
+    `WITH played AS (
+       INSERT INTO app.rounds (family_id, child_id, kind)
+         SELECT family_id, id, 'practice' FROM app.children, generate_series(1, $2::int) WHERE id = $1
+         RETURNING family_id, child_id, id),
+     asked AS (
+       INSERT INTO app.questions (family_id, child_id, round_id, position, skill, level, exercise, exercise_version,
+                                  seed, prompt, response, solution)
+         SELECT family_id, child_id, id, n, 'addition', 4, 'addition', 1, '', '[]',
+                '{"kind":"number","decimals":false}', '{"kind":"number","value":"5"}'
+           FROM played, generate_series(1, 10) n
+         RETURNING family_id, child_id, id, position)
+     INSERT INTO app.attempts (family_id, child_id, question_id, number, answer, verdict, duration_ms)
+       SELECT family_id, child_id, id, 1, '{"kind":"number","text":"5"}',
+              CASE WHEN position <= 5 THEN 'correct' ELSE 'incorrect' END::app.verdict, 1000
+         FROM asked`,
+    [childOf(page), rounds],
+  );
+  // Once finished, a round takes no more answers.
+  await query(
+    `UPDATE app.rounds r SET finished_at = now()
+      WHERE child_id = $1 AND finished_at IS NULL
+        AND EXISTS (SELECT FROM app.questions q WHERE q.round_id = r.id)`,
+    [childOf(page)],
+  );
+};
+
+/** As if the time of the battle on the page had gone by, which no test can wait for. */
+export const letTimeGoBy = async (page: Page, seconds: number): Promise<void> => {
+  await query(
+    `WITH off AS (SELECT set_config('session_replication_role', 'replica', true))
+     UPDATE app.questions SET asked_at = asked_at - make_interval(secs => $2) FROM off
+      WHERE round_id = $1`,
+    [new URL(page.url()).pathname.split('/').at(-1), seconds],
+  );
+};
+
 /** As if the child whose page this is had caught the first so many of Kanto. */
 export const catchFirst = async (page: Page, count: number): Promise<void> => {
   await query(
@@ -166,7 +215,7 @@ export const playRound = async (page: Page, wrong = 0): Promise<void> => {
   for (let position = 1; position <= 10; position += 1) {
     await expect(page.getByText(`Pregunta ${position} de 10`)).toBeAttached();
     const right = await lookUp(page, position);
-    await give(page, position <= wrong ? { kind: 'number', text: '1' } : right);
+    await give(page, position <= wrong ? wrongInstead(right) : right);
   }
 };
 

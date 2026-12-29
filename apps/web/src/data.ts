@@ -1,4 +1,6 @@
 import type {
+  BattlesView,
+  BattleView,
   ChildView,
   HistoryPage,
   PokedexView,
@@ -70,6 +72,12 @@ export const getChild = cache(async (id: string) =>
 );
 
 export const getRound = cache(async (id: string) => read<RoundView>(`/api/rounds/${segment(id)}`));
+
+export const getBattle = async (id: string): Promise<BattleView> =>
+  read(`/api/battles/${segment(id)}`);
+
+export const getBattles = async (child: string): Promise<BattlesView> =>
+  read(`/api/children/${segment(child)}/battles`);
 
 export const getHistory = async (child: string, before?: string): Promise<HistoryPage> =>
   read(

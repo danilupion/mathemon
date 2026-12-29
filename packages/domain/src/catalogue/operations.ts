@@ -23,6 +23,7 @@ export const operations: Topic = {
       pokemon: ['grass', 'bug'],
       // As in the first Mathemon.
       mascot: 1,
+      seconds: [15, 60],
       levels: [
         {
           name: 'De una cifra, hasta 9',
@@ -68,6 +69,7 @@ export const operations: Topic = {
       pokemon: ['water', 'ice'],
       // As in the first Mathemon.
       mascot: 7,
+      seconds: [15, 75],
       levels: [
         {
           name: 'De una cifra',
@@ -108,6 +110,7 @@ export const operations: Topic = {
       pokemon: ['ground', 'rock'],
       // Dugtrio: three at a time.
       mascot: 51,
+      seconds: [15, 15],
       levels: [
         ...TIMES_TABLES.map((table) => ({
           name: `Tabla del ${table}`,
@@ -128,6 +131,7 @@ export const operations: Topic = {
       pokemon: ['fire', 'fighting'],
       // As in the first Mathemon.
       mascot: 4,
+      seconds: [45, 150],
       levels: [
         {
           name: 'Dos cifras por una',
@@ -163,6 +167,7 @@ export const operations: Topic = {
       pokemon: ['electric', 'steel'],
       // As in the first Mathemon.
       mascot: 25,
+      seconds: [20, 180],
       levels: [
         {
           name: 'Con las tablas',
@@ -198,6 +203,7 @@ export const operations: Topic = {
       pokemon: ['electric', 'normal'],
       // Pichu: the small one left over.
       mascot: 172,
+      seconds: [30, 180],
       levels: [
         {
           name: 'Con las tablas',

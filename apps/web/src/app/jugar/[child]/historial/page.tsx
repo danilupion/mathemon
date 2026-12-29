@@ -19,12 +19,26 @@ const Summary = async ({ round }: { round: RoundSummary }) => {
   const t = await getTranslations('history');
   const format = await getFormatter();
   const names = namesOf(round);
-  const { encounter } = round;
+  const { encounter, battle } = round;
+  const href = (): string => {
+    if (battle) {
+      return `/combate/${round.id}`;
+    }
+    return round.finishedAt === null ? `/ronda/${round.id}` : `/ronda/${round.id}/repaso`;
+  };
+  const result = (): string => {
+    if (round.finishedAt === null) {
+      return t('unfinished');
+    }
+    return battle
+      ? t(battle.won ? 'won' : 'lost')
+      : t('result', { solved: round.solved, total: round.questions });
+  };
   const name = encounter ? encounter.name : '';
   return (
     <li>
       <Link
-        href={round.finishedAt === null ? `/ronda/${round.id}` : `/ronda/${round.id}/repaso`}
+        href={href()}
         className={cx(
           card,
           css({
@@ -49,16 +63,15 @@ const Summary = async ({ round }: { round: RoundSummary }) => {
           <span />
         )}
         <span>
-          <b>{names.skill}</b> <span className={muted}>{names.level}</span>
+          <b>{battle ? t('battle', { skill: names.skill }) : names.skill}</b>{' '}
+          <span className={muted}>{names.level}</span>
           <span className={cx(muted, css({ display: 'block', fontSize: 'md' }))}>
             {format.dateTime(new Date(round.startedAt), { dateStyle: 'full', timeStyle: 'short' })}
           </span>
         </span>
         <span className={css({ fontWeight: 'bold', textAlign: 'right' })}>
-          {round.finishedAt === null
-            ? t('unfinished')
-            : t('result', { solved: round.solved, total: round.questions })}
-          {round.firstTry < round.solved && (
+          {result()}
+          {!battle && round.firstTry < round.solved && (
             <span className={cx(muted, css({ display: 'block', fontSize: 'sm' }))}>
               {t('firstTry', { count: round.firstTry })}
             </span>

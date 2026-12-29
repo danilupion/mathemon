@@ -17,6 +17,7 @@ export const multiples: Topic = {
       pokemon: ['steel', 'psychic'],
       // Klink: gears, which meet again every so many turns.
       mascot: 599,
+      seconds: [60, 120],
       levels: [
         {
           name: 'm.c.m. de dos números',
@@ -61,6 +62,7 @@ export const multiples: Topic = {
       pokemon: ['bug', 'grass'],
       // Combee: cells that share their sides.
       mascot: 415,
+      seconds: [120, 180],
       levels: [
         {
           name: 'Cuándo vuelven a coincidir',

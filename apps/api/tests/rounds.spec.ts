@@ -63,7 +63,15 @@ describe('children', () => {
       children: ChildView[];
     }>();
     expect(children).toEqual([
-      { id, nickname: 'Mayor', schoolYear: 6, companion: null, correction: 'end', tries: 1 },
+      {
+        id,
+        nickname: 'Mayor',
+        schoolYear: 6,
+        companion: null,
+        correction: 'end',
+        tries: 1,
+        battleClock: true,
+      },
     ]);
     expect((await browser.send('DELETE', `/api/children/${id}`)).statusCode).toBe(200);
     expect((await browser.send('GET', `/api/children/${id}`)).statusCode).toBe(404);
@@ -258,8 +266,13 @@ describe('a round corrected as it goes', () => {
     const round = (await start(browser, child)).json<RoundView>();
     const answered = await play(browser, round);
     expect(answered.slice(0, -1).every(({ encounter }) => encounter === null)).toBe(true);
-    const encounter = answered.at(-1)?.encounter;
-    expect(encounter?.caught).toBe(true);
+    const met = answered.at(-1)?.encounter;
+    if (!met) {
+      throw new Error('Nothing turned up');
+    }
+    const { balls, ...encounter } = met;
+    expect(encounter).toMatchObject({ caught: true });
+    expect(balls).toEqual({ balls: 0, parts: 1, earned: true });
 
     const { rounds, next } = (
       await browser.send('GET', `/api/children/${child}/history`)
@@ -276,12 +289,13 @@ describe('a round corrected as it goes', () => {
         solved: ROUND_SIZE,
         firstTry: ROUND_SIZE,
         encounter,
+        battle: null,
       },
     ]);
     const { pokemon } = (
       await browser.send('GET', `/api/children/${child}/pokedex`)
     ).json<PokedexView>();
-    expect(pokemon).toEqual([{ species: encounter?.species, met: 1, caught: 1 }]);
+    expect(pokemon).toEqual([{ species: encounter.species, met: 1, caught: 1 }]);
 
     const reviewed = (await browser.send('GET', `/api/rounds/${round.id}`)).json<RoundView>();
     expect(reviewed.encounter).toEqual(encounter);

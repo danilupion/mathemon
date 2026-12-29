@@ -19,8 +19,9 @@ is a rewrite that keeps the idea and starts with an empty database.
    grammar and English vocabulary follow, to prove it isn't only for maths.
 4. **Adapt to the child.** The school year says where to start; from there each skill moves up or down with how it goes,
    and old skills come back for review. A parent can pin or hide topics.
-5. **Quests.** Real-time battles, one child against the game: choose a Pokémon already caught, follow a route of wild
-   ones to a boss, and answer to attack and to defend. Questions come from the child's own skills and levels.
+5. **Battles.** Against the clock, one child against the game: choose a Pokémon already caught, and answer to attack and
+   to defend. Questions come from the child's own skills and levels. Later, a league with a boss in each region, and
+   perhaps one child against another.
 
 ## 6th-year maths
 

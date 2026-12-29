@@ -35,6 +35,7 @@ export const fractions: Topic = {
       pokemon: ['normal', 'psychic'],
       // Ditto: the same, looking different.
       mascot: 132,
+      seconds: [40, 90],
       levels: [
         {
           name: 'Completar',
@@ -64,6 +65,7 @@ export const fractions: Topic = {
       pokemon: ['fighting', 'dark'],
       // Machop: who is stronger.
       mascot: 66,
+      seconds: [30, 90],
       levels: [
         {
           name: 'Con el mismo denominador o numerador',
@@ -97,6 +99,7 @@ export const fractions: Topic = {
       pokemon: ['water', 'psychic'],
       // Slowbro: one whole and a bit more.
       mascot: 80,
+      seconds: [40, 60],
       levels: [
         {
           name: 'De número mixto a fracción',
@@ -125,6 +128,7 @@ export const fractions: Topic = {
       pokemon: ['dragon', 'fire'],
       // Dragonite: the strongest, for the longest sums.
       mascot: 149,
+      seconds: [45, 150],
       levels: [
         {
           name: 'Sumar y restar con el mismo denominador',
@@ -165,6 +169,7 @@ export const fractions: Topic = {
       pokemon: ['fairy', 'poison'],
       // Swirlix: a sweet to share out.
       mascot: 684,
+      seconds: [60, 90],
       levels: [
         {
           name: 'Calcular la parte',
@@ -190,6 +195,7 @@ export const fractions: Topic = {
       pokemon: ['ghost', 'poison'],
       // Gengar: it's frightening until it's looked at closely.
       mascot: 94,
+      seconds: [120, 180],
       levels: [
         { name: 'Lo que queda', year: 6, exercises: [whatIsLeft({})] },
         { name: 'Llenar vasos y botellas', year: 6, exercises: [fillGlasses({})] },

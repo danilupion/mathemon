@@ -8,7 +8,8 @@
 | Lobby, logo and icons                | done        |
 | A journey through the regions        | done        |
 | M4 Adapting, and the parent's view   | done        |
-| M5 Quests                            | not started |
+| M5 Battles                           | done        |
+| M5b A league in each region          | not started |
 | M6 Other subjects, printable sheets  | not started |
 
 ## M1 Foundations
@@ -59,13 +60,19 @@
 - A page for the family about each child: how each skill goes, the mistakes that keep coming back, with examples, and
   which skills come first or stay out of sight.
 
-## M5 Quests
+## M5 Battles
 
-- Battle rules as pure code; the server runs each battle over a WebSocket and saves every turn, so a reload or a deploy
-  picks it up where it was.
-- Routes with a boss, moves that ask harder questions, catching what you beat.
-- Moving Pokémon, in battle and when one turns up after a round: short, small, and still for whoever asked their device
-  for less motion. The Pokédex keeps its still drawings.
+- One battle against a wild Pokémon, with a skill and a Pokémon of the child's choice: attacks, a strong one, defences,
+  hearts, and a clock that the family can stop ([ADR-0007](adr/0007-battles.md)).
+- Poké Balls, a part for each good round of practice, to catch the ones that are beaten.
+- Still drawings that move a little, and not at all for whoever asked their device for less motion.
+
+## M5b A league in each region
+
+- Several battles in a row with a boss at the end; losing one goes back to the start.
+- To settle: one child against another. The idea is that the winner gets a copy, and the loser's Pokémon goes away until
+  a round with everything right brings it back.
+- To settle: moving drawings, and a character for the child.
 
 ## M6 Other subjects, printable sheets
 

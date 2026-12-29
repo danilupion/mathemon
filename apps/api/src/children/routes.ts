@@ -2,7 +2,12 @@ import type { DB } from '@mathemon/db/generated/db';
 import type { ChildView } from '@mathemon/domain/views';
 import type { FastifyInstance } from 'fastify';
 
-import { childSchema, correctionSchema, triesSchema } from '@mathemon/domain/requests';
+import {
+  battleClockSchema,
+  childSchema,
+  correctionSchema,
+  triesSchema,
+} from '@mathemon/domain/requests';
 import { sql, type Transaction } from 'kysely';
 import { z } from 'zod';
 
@@ -25,7 +30,7 @@ const ownFamily = async (trx: Transaction<DB>): Promise<string> => {
   return family.id;
 };
 
-const COLUMNS = ['id', 'nickname', 'school_year', 'correction', 'tries'] as const;
+const COLUMNS = ['id', 'nickname', 'school_year', 'correction', 'tries', 'battle_clock'] as const;
 
 /** The family's children, or one of them, each with the Pokémon that keeps them company. */
 const readChildren = async (trx: Transaction<DB>, id?: string): Promise<ChildView[]> =>
@@ -38,6 +43,7 @@ const readChildren = async (trx: Transaction<DB>, id?: string): Promise<ChildVie
         'c.school_year',
         'c.correction',
         'c.tries',
+        'c.battle_clock',
         'c.companion as chosen',
         eb
           .selectFrom('app.encounters as e')
@@ -59,6 +65,7 @@ const readChildren = async (trx: Transaction<DB>, id?: string): Promise<ChildVie
     companion: row.chosen ?? row.last_caught,
     correction: row.correction,
     tries: row.tries,
+    battleClock: row.battle_clock,
   }));
 
 const readChild = async (trx: Transaction<DB>, id: string): Promise<ChildView> => {
@@ -143,6 +150,19 @@ export const childRoutes =
         const { id } = await findChild(trx, parse(idParams, request.params).id);
         const { tries } = parse(triesSchema, request.body);
         await trx.updateTable('app.children').set({ tries }).where('id', '=', id).execute();
+        return readChild(trx, id);
+      }),
+    );
+
+    scope.put('/children/:id/battle-clock', async (request, reply) =>
+      signedIn(request, reply, async (trx) => {
+        const { id } = await findChild(trx, parse(idParams, request.params).id);
+        const { battleClock } = parse(battleClockSchema, request.body);
+        await trx
+          .updateTable('app.children')
+          .set({ battle_clock: battleClock })
+          .where('id', '=', id)
+          .execute();
         return readChild(trx, id);
       }),
     );

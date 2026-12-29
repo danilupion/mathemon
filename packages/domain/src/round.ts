@@ -53,21 +53,39 @@ export interface RoundOptions {
 /** How many times a question already in the round is drawn again before it is accepted as a repeat. */
 const REDRAWS = 100;
 
-/**
- * The questions of a practice round, none asked twice while the level has others to ask (a times table has only ten).
- */
-export const createRound = ({ skill, level, size, seed }: RoundOptions): AskedQuestion[] => {
+/** A question of a level, and another one if it was already asked, while the level has others. */
+export const askOne = ({
+  skill,
+  level,
+  seed,
+  isAsked,
+}: Omit<RoundOptions, 'size'> & {
+  isAsked: (question: AskedQuestion) => boolean;
+}): AskedQuestion => {
   const exercises = skill.levels[level - 1]?.exercises;
   if (exercises === undefined) {
     throw new RangeError(`${skill.id} has no level ${level}`);
   }
+  const exercise = seededRng(seed).pick(exercises);
+  let question = exercise.ask(`${seed}/0`);
+  for (let redraw = 1; isAsked(question) && redraw <= REDRAWS; redraw += 1) {
+    question = exercise.ask(`${seed}/${redraw}`);
+  }
+  return question;
+};
+
+/**
+ * The questions of a practice round, none asked twice while the level has others to ask (a times table has only ten).
+ */
+export const createRound = ({ skill, level, size, seed }: RoundOptions): AskedQuestion[] => {
   const asked = new Set<string>();
   return Array.from({ length: size }, (_, index) => {
-    const exercise = seededRng(`${seed}/${index}`).pick(exercises);
-    let question = exercise.ask(`${seed}/${index}/0`);
-    for (let redraw = 1; asked.has(question.key) && redraw <= REDRAWS; redraw += 1) {
-      question = exercise.ask(`${seed}/${index}/${redraw}`);
-    }
+    const question = askOne({
+      skill,
+      level,
+      seed: `${seed}/${index}`,
+      isAsked: ({ key }) => asked.has(key),
+    });
     asked.add(question.key);
     return question;
   });
