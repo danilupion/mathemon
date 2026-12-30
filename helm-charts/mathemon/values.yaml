@@ -11,4 +11,4 @@ mathemon-api:
 mathemon-web:
   nameOverride: web
   image:
-    tag: '0.8.0.3913517'
+    tag: '0.8.1.fbd4eb5'
