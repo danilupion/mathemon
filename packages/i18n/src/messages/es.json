@@ -284,7 +284,7 @@
     "timeTitle": "Cuánto tiempo",
     "time": "Hasta que lo borres. En «Familia y cuenta» puedes borrar a un niño o una niña, o la cuenta entera, y se borra todo lo suyo. Las copias de seguridad se van borrando después.",
     "rightsTitle": "Tus derechos",
-    "rights": "Puedes pedir ver, corregir o borrar tus datos y los de tus hijos, y reclamar ante la Agencia Española de Protección de Datos (aepd.es).",
+    "rights": "Puedes ver, corregir o borrar tus datos y los de tus hijos cuando quieras, desde «Familia y cuenta»{email, select, none {} other { o escribiendo a {email}}}.",
     "contactTitle": "Quién responde",
     "contact": "{name}. Escribe a {email}."
   },

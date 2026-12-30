@@ -25,7 +25,7 @@ const PrivacyPage = async () => {
         {parts.map((part) => (
           <section key={part} className={stack({ gap: 'sm' })}>
             <h2 className={subtitle}>{t(`${part}Title`)}</h2>
-            <p>{t(part)}</p>
+            <p>{part === 'rights' ? t(part, { email: email ?? 'none' }) : t(part)}</p>
           </section>
         ))}
         {name && email && (
