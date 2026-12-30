@@ -35,6 +35,12 @@ operator:
   name: ''
   email: ''
 
+# Visits, counted with Plausible (docs/adr/0008-statistics.md): its address, reached without going through a gateway that
+# would hide the visitor's, and the file name of this site's script (pa-….js). Empty: nothing is counted.
+statistics:
+  url: ''
+  script: ''
+
 # The web app's host: everything but the API's paths (the API chart's route), which the gateway prefers as longer.
 route:
   enabled: false
@@ -45,7 +51,7 @@ route:
   annotations: {}
 
 # Off by default; turn it on with the environment's gateways. On: only the gateways' pods reach the web app, and it
-# reaches only DNS and the API.
+# reaches only DNS, the API and, when visits are counted, Plausible.
 networkPolicy:
   enabled: false
   # Each gateway whose pods bring requests: their namespace and their pods' labels, e.g.
@@ -53,3 +59,8 @@ networkPolicy:
   #     podLabels:
   #       gateway.envoyproxy.io/owning-gateway-name: example-gateway
   gateways: []
+  # Plausible's pods, when statistics.url is set: their namespace, their labels and the port they listen on.
+  statistics:
+    namespace: ''
+    podLabels: {}
+    port: 8000

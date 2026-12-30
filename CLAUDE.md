@@ -3,7 +3,8 @@
 School exercises for children of any subject and year, with every answer kept, and Pokémon to catch along the way.
 
 - Scope: `docs/BRIEF.md` · Milestones and state: `docs/PLAN.md` · Decisions: `docs/adr/` (0001 stack, 0002 database and
-  isolation, 0003 exercises, 0004 sign-in, 0005 Pokémon, 0006 correcting and levels, 0007 battles)
+  isolation, 0003 exercises, 0004 sign-in, 0005 Pokémon, 0006 correcting and levels, 0007 battles,
+  0008 statistics)
 
 ## Non-negotiables
 
@@ -11,6 +12,7 @@ School exercises for children of any subject and year, with every answer kept, a
   messages: no cluster, host or registry names, addresses, or where the deployment's configuration lives.
 - **No child's data, ever:** fixtures use obviously made-up nicknames ("Peque"). The app asks a child's nickname and
   school year and nothing else.
+- **Statistics never say whose they are (ADR-0008):** no id, nickname or answer gets past `statistics/relay.ts`.
 - **The server owns the questions.** The browser gets `forChild(question)`, never a solution, a seed or a verdict it
   could work out, and sends back only what the child typed.
 - **Families are isolated by Postgres (ADR-0002).** Every new table gets `family_id`, composite foreign keys, RLS through

@@ -66,6 +66,7 @@
   hearts, and a clock that the family can stop ([ADR-0007](adr/0007-battles.md)).
 - Poké Balls, a part for each good round of practice, to catch the ones that are beaten.
 - Still drawings that move a little, and not at all for whoever asked their device for less motion.
+- Visits are counted, without saying whose they are ([ADR-0008](adr/0008-statistics.md)).
 
 ## M5b A league in each region
 

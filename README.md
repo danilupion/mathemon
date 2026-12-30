@@ -52,6 +52,7 @@ versions, builds the images that changed (migrations, API, web app) and writes t
 A deployment gives the chart its host, gateway, registry and secrets; `helm-charts/mathemon/ci/example-values.yaml` has
 one of everything. It needs Postgres with the three roles in `db/local/init.sh`, an OAuth client of Google's
 ([ADR-0004](docs/adr/0004-sign-in.md)), and the name and email of whoever runs it, which the privacy page shows.
+Visits are counted with Plausible if it's given one ([ADR-0008](docs/adr/0008-statistics.md)).
 
 ## License
 

@@ -31,7 +31,13 @@ export const urls = () => ({
   auth: url('TEST_AUTH_DATABASE_URL'),
 });
 
-export const PORTS = { gateway: 3395, web: 3396, api: 4395, google: 4397 } as const;
+export const PORTS = {
+  gateway: 3395,
+  web: 3396,
+  api: 4395,
+  google: 4397,
+  plausible: 4398,
+} as const;
 
 /** The one origin the browser sees. */
 export const ORIGIN = `http://localhost:${PORTS.gateway}`;

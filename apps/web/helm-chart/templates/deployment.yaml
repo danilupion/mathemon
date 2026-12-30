@@ -42,6 +42,14 @@ spec:
               value: {{ required "operator.name is required" .Values.operator.name | quote }}
             - name: OPERATOR_EMAIL
               value: {{ required "operator.email is required" .Values.operator.email | quote }}
+            {{- with .Values.statistics }}
+            {{- if .url }}
+            - name: PLAUSIBLE_URL
+              value: {{ .url | quote }}
+            - name: PLAUSIBLE_SCRIPT
+              value: {{ required "statistics.script is required with statistics.url" .script | quote }}
+            {{- end }}
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /healthz

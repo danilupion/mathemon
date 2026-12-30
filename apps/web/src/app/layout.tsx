@@ -9,6 +9,8 @@ import Link from 'next/link';
 import { css, cx } from 'styled-system/css';
 
 import { getSession } from '@/data';
+import { statisticsFrom } from '@/statistics/relay';
+import { Visits } from '@/statistics/Visits';
 import { Ball } from '@/ui/Ball';
 import { button, link, muted } from '@/ui/styles';
 
@@ -101,6 +103,7 @@ const RootLayout = async ({ children }: Readonly<PropsWithChildren>) => {
             </Link>
           </p>
         </footer>
+        {statisticsFrom(process.env) && <Visits />}
       </body>
     </html>
   );
