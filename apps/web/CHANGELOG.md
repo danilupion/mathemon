@@ -1,5 +1,11 @@
 # @mathemon/web
 
+## 0.8.1
+
+### Patch Changes
+
+- 09c4770: The privacy page says first what a family can do by itself with its data, and where to write.
+
 ## 0.8.0
 
 ### Minor Changes
