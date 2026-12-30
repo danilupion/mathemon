@@ -71,9 +71,37 @@ const Child = ({ child }: { child: ChildView }) => {
 
 const leave = (): void => window.location.assign('/');
 
+/** What keeps the children out of here. */
+const Pin = ({ hasPin }: { hasPin: boolean }) => {
+  const t = useTranslations('pin');
+  const close = useSubmit(async () => callApi('POST', '/family/close'), leave);
+  return (
+    <section className={stack()} aria-labelledby="pin">
+      <h2 id="pin" className={subtitle}>
+        {t('title')}
+      </h2>
+      <div className={cx(card, stack())}>
+        <p>{t(hasPin ? 'on' : 'off')}</p>
+        <div className={row}>
+          {hasPin && (
+            <form onSubmit={close.onSubmit}>
+              <SubmitButton className={button({ look: 'outline' })}>{t('close')}</SubmitButton>
+            </form>
+          )}
+          <Link href="/familia/pin" className={button({ look: hasPin ? 'quiet' : 'solid' })}>
+            {t(hasPin ? 'change' : 'set')}
+          </Link>
+        </div>
+        <ErrorNotice error={close.error} />
+      </div>
+    </section>
+  );
+};
+
 const Account = ({ email }: { email: string }) => {
   const t = useTranslations('family');
   const signOut = useSubmit(async () => postAuth('/sign-out'), leave);
+  const signOutAll = useSubmit(async () => postAuth('/revoke-sessions'), leave);
   return (
     <section className={stack()} aria-labelledby="account">
       <h2 id="account" className={subtitle}>
@@ -85,18 +113,29 @@ const Account = ({ email }: { email: string }) => {
           <form onSubmit={signOut.onSubmit}>
             <SubmitButton className={button({ look: 'outline' })}>{t('signOut')}</SubmitButton>
           </form>
+          <form onSubmit={signOutAll.onSubmit}>
+            <SubmitButton className={button({ look: 'quiet' })}>{t('signOutAll')}</SubmitButton>
+          </form>
           <Link href="/familia/borrar" className={button({ look: 'quiet' })}>
             {t('deleteAccount')}
           </Link>
         </div>
-        <ErrorNotice error={signOut.error} />
+        <ErrorNotice error={signOut.error ?? signOutAll.error} />
       </div>
     </section>
   );
 };
 
 /** The adult's page: who plays, and the account. */
-export const Family = ({ family, email }: { family: readonly ChildView[]; email: string }) => {
+export const Family = ({
+  family,
+  email,
+  hasPin,
+}: {
+  family: readonly ChildView[];
+  email: string;
+  hasPin: boolean;
+}) => {
   const t = useTranslations('family');
   return (
     <>
@@ -121,6 +160,7 @@ export const Family = ({ family, email }: { family: readonly ChildView[]; email:
           </Dialog>
         </div>
       </section>
+      <Pin hasPin={hasPin} />
       <Account email={email} />
     </>
   );

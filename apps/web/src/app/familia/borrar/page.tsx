@@ -6,8 +6,9 @@ import { redirect } from 'next/navigation';
 
 import { GoogleForm } from '@/auth/forms';
 import { errorIn, type Search } from '@/auth/search';
-import { getSession } from '@/data';
+import { getFamily, getSession } from '@/data';
 import { DeleteAccount } from '@/family/DeleteAccount';
+import { EnterPin } from '@/family/Pin';
 import { NarrowPage } from '@/ui/Page';
 import { button } from '@/ui/styles';
 
@@ -19,6 +20,9 @@ const DeleteAccountPage = async ({ searchParams }: Search) => {
   const session = await getSession();
   if (session === undefined) {
     redirect('/entrar');
+  }
+  if (!(await getFamily()).isOpen) {
+    return <EnterPin />;
   }
   const t = await getTranslations('family');
   return (

@@ -158,6 +158,32 @@ describe('what a child has mastered', () => {
     }
   });
 
+  it('is worth one round when it is time to go back to it', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser, 'Peque', 6);
+    for (let count = 0; count < 3; count += 1) {
+      await play(browser, child, TABLES);
+    }
+    await harness.query(
+      `WITH off AS (SELECT set_config('session_replication_role', 'replica', true))
+       UPDATE app.rounds SET finished_at = now() - interval '22 days' FROM off WHERE child_id = $1`,
+      [child],
+    );
+    const caught = await caughtBy(browser, child);
+    // Two started at once are not worth two.
+    const [first, second] = [
+      await start(browser, child, TABLES.skill, TABLES.level),
+      await start(browser, child, TABLES.skill, TABLES.level),
+    ];
+    const back = await play(browser, child, { started: first });
+    expect(caught).not.toContain(back.encounter?.species);
+    expect(back.encounter).toMatchObject({ mastered: true, balls: { earned: true } });
+    const again = await play(browser, child, { started: second });
+    expect(await caughtBy(browser, child)).toContain(again.encounter?.species);
+    expect(again.encounter).toMatchObject({ balls: { earned: false } });
+    expect(await caughtBy(browser, child)).toHaveLength(caught.length + 1);
+  });
+
   it('keeps the parts that were earned before the child changed year', async () => {
     const browser = await harness.family();
     const child = await addChild(browser, 'Peque', 2);

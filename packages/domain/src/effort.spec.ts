@@ -42,10 +42,10 @@ describe('how hard a level is', () => {
     expect(effort('addition', 2, last, rounds)).toBe('hard');
   });
 
-  it('is easy below theirs only after three perfect rounds', () => {
+  it('is easy below theirs only after three rounds that go well', () => {
     expect(effort('addition', 2, 1)).toBe('own');
     expect(effort('addition', 2, 1, played(2, 1))).toBe('own');
-    expect(effort('addition', 2, 1, played(3, 1, 1))).toBe('own');
+    expect(effort('addition', 2, 1, played(3, 1, 2))).toBe('own');
     expect(effort('addition', 2, 1, played(3, 1))).toBe('easy');
   });
 
@@ -65,7 +65,17 @@ describe('how hard a level is', () => {
   });
 
   it('stays as it was for whoever has yet to master something from years before', () => {
-    expect(effort('times-tables', 6, TABLES, played(50, TABLES, 1))).toBe('own');
+    expect(effort('times-tables', 6, TABLES, played(50, TABLES, 2))).toBe('own');
+  });
+
+  it('is not kept from being easy by a slip in each round, meant or not', () => {
+    expect(effort('times-tables', 6, TABLES, played(3, TABLES, 1))).toBe('easy');
+  });
+
+  it('is theirs again when it is time to go back to it', () => {
+    const at = { skill: skillOf('times-tables'), level: TABLES, schoolYear: 6 };
+    const rounds = played(3, TABLES);
+    expect(effortOf({ ...at, rounds, isReview: true })).toBe('own');
   });
 
   it('does not go up again by failing on purpose', () => {

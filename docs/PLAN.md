@@ -67,6 +67,9 @@
 - Poké Balls, a part for each good round of practice, to catch the ones that are beaten.
 - Still drawings that move a little, and not at all for whoever asked their device for less motion.
 - Visits are counted, without saying whose they are ([ADR-0008](adr/0008-statistics.md)).
+- After a review of the rules and of the security: what's mastered or caught up with brings nothing new
+  ([ADR-0005](adr/0005-pokemon.md)), a PIN for the adults' pages and signing out everywhere
+  ([ADR-0004](adr/0004-sign-in.md)).
 
 ## M5b A league in each region
 

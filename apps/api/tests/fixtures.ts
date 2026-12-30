@@ -79,12 +79,14 @@ export const createHarness = () => {
   const superuser = new pg.Pool({ connectionString: env('TEST_SUPERUSER_DATABASE_URL'), max: 1 });
   const google = createStandInGoogle();
   vi.stubGlobal('fetch', google.answering(fetch));
+  const secret = 'a-test-secret-of-at-least-thirty-two-characters';
   const app = buildApp({
     appOrigin: APP_ORIGIN,
     db,
+    secret,
     auth: createAuth({
       pool: authPool,
-      secret: 'a-test-secret-of-at-least-thirty-two-characters',
+      secret,
       appOrigin: APP_ORIGIN,
       google: { clientId: 'a-client', clientSecret: 'its-secret' },
     }),

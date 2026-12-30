@@ -27,8 +27,6 @@ interface Child {
 export interface FinishedRound extends PlayedRound {
   skill: string;
   finishedAt: Date;
-  /** It was of something they'd mastered before, so it gave nothing new. */
-  mastered: boolean;
 }
 
 /**
@@ -47,16 +45,14 @@ export const finishedRounds = async (
       .leftJoin('app.attempts as a', (join) =>
         join.onRef('a.question_id', '=', 'q.id').on('a.number', '=', 1),
       )
-      .leftJoin('app.encounters as e', 'e.round_id', 'r.id')
       .where('r.child_id', '=', child)
       .where('r.kind', '=', 'practice')
       .where('r.finished_at', 'is not', null)
       .$if(skill !== undefined, (query) => query.where('q.skill', '=', skill ?? ''))
-      .groupBy(['r.id', 'q.skill', 'q.level', 'e.mastered'])
+      .groupBy(['r.id', 'q.skill', 'q.level'])
       .select((eb) => [
         'q.skill',
         'q.level',
-        'e.mastered',
         sql<Date>`r.finished_at`.as('finished_at'),
         eb.fn.count<string>('q.id').as('questions'),
         eb.fn.count<string>('q.id').filterWhere('a.verdict', '=', 'correct').as('first_try'),
@@ -70,7 +66,6 @@ export const finishedRounds = async (
     questions: Number(row.questions),
     firstTry: Number(row.first_try),
     finishedAt: row.finished_at,
-    mastered: row.mastered === true,
   }));
 
 const bySkill = (rounds: readonly FinishedRound[]): ReadonlyMap<string, FinishedRound[]> =>

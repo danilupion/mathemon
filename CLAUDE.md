@@ -17,6 +17,8 @@ School exercises for children of any subject and year, with every answer kept, a
   could work out, and sends back only what the child typed.
 - **Families are isolated by Postgres (ADR-0002).** Every new table gets `family_id`, composite foreign keys, RLS through
   `private.my_family`, explicit grants, and an entry in `packages/db/tests/isolation.spec.ts`.
+- **What only an adult changes goes through `asAdult`,** which asks for the family's PIN (ADR-0004); the rest, through
+  `signedIn`. What a child has caught or earned is never taken back by a new rule.
 - **History is never rewritten.** Questions are kept whole. Skill, exercise and mistake ids are never renamed or reused,
   and an exercise whose output changes for the same seed gets a new `version` (a test pins them).
 - **Numbers are exact:** `Rational`, never a float, from the exercise to the answer.
@@ -30,8 +32,8 @@ School exercises for children of any subject and year, with every answer kept, a
   `balls.ts`
 - `packages/db`: Kysely, generated types, `withActor`; database tests in `packages/db/tests`
 - `db/migrations/*.sql` (dbmate, forward-only) and `db/schema.sql` (generated dump; review it in every change)
-- `apps/api`: Fastify, the only code touching Postgres (`auth/`, `children/`, `rounds/`, `progress/`, `battles/`); its
-  database tests are in `apps/api/tests`, and `dev/` stands in for Google in development and tests
+- `apps/api`: Fastify, the only code touching Postgres (`auth/`, `family/`, `children/`, `rounds/`, `progress/`,
+  `battles/`); its database tests are in `apps/api/tests`, and `dev/` stands in for Google in development and tests
 - `apps/web`: Next.js and Panda CSS. Controls are the browser's own, styled in `src/ui`; no component library
 - `packages/i18n`: every text (`messages/es.json`)
 - `e2e`: Playwright on the standalone build, tablet and phone, with axe on every screen

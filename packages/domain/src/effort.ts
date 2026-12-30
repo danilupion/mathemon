@@ -1,12 +1,12 @@
 import type { Skill } from './skills.js';
 
 import { SKILLS } from './catalogue/index.js';
-import { currentLevel, type PlayedRound } from './level.js';
+import { currentLevel, type PlayedRound, wentWell } from './level.js';
 
 /** How hard a level is for a child: never for everyone. What's easy brings nothing they don't have. */
 export type Effort = 'easy' | 'own' | 'hard';
 
-/** The perfect rounds that show there's nothing left to learn in a level. */
+/** The rounds that go well it takes to show there's nothing left to learn in a level. One slip, meant or not, is no matter. */
 const MASTERED = 3;
 
 /** How many school years behind theirs a level has to be not to count as their own. */
@@ -23,6 +23,8 @@ export interface EffortOptions {
   readonly schoolYear: number;
   /** The child's in this skill, oldest first. */
   readonly rounds: readonly PlayedRound[];
+  /** It's been long since the last one: going back to it is worth as much as something new, once. */
+  readonly isReview?: boolean;
 }
 
 /**
@@ -30,14 +32,18 @@ export interface EffortOptions {
  * is: whoever still needs it goes just as far with it. That comes first, so failing on purpose to be taken down a level
  * doesn't make it worth more. Hard is what's above their level, or beyond their school year.
  */
-export const effortOf = ({ skill, level, schoolYear, rounds }: EffortOptions): Effort => {
+export const effortOf = ({
+  skill,
+  level,
+  schoolYear,
+  rounds,
+  isReview = false,
+}: EffortOptions): Effort => {
   const own = currentLevel(skill, schoolYear, rounds);
   const year = skill.levels[level - 1]?.year ?? schoolYear;
   const isBehind = level < own || year <= Math.min(schoolYear, LAST_TAUGHT) - LONG_AGO;
-  const perfect = rounds.filter(
-    (round) => round.level >= level && round.firstTry === round.questions,
-  ).length;
-  if (isBehind && perfect >= MASTERED) {
+  const good = rounds.filter((round) => round.level >= level && wentWell(round)).length;
+  if (isBehind && good >= MASTERED && !isReview) {
     return 'easy';
   }
   return level > own || year > schoolYear ? 'hard' : 'own';

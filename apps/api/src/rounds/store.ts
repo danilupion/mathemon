@@ -4,7 +4,7 @@ import type { Skill } from '@mathemon/domain/skills';
 import type { EncounterView, HistoryPage, QuestionView, RoundView } from '@mathemon/domain/views';
 import type { Transaction } from 'kysely';
 
-import { ENOUGH_FOR_A_PART } from '@mathemon/domain/balls';
+import { neededForAPart } from '@mathemon/domain/balls';
 import { battleAfter } from '@mathemon/domain/battle';
 import { blockSchema } from '@mathemon/domain/content';
 import { effortOf } from '@mathemon/domain/effort';
@@ -19,7 +19,7 @@ import {
   solutionSchema,
   type Verdict,
 } from '@mathemon/domain/grading';
-import { currentLevel } from '@mathemon/domain/level';
+import { currentLevel, isDueForReview } from '@mathemon/domain/level';
 import { meetPokemon } from '@mathemon/domain/pokemon/encounter';
 import { speciesOf } from '@mathemon/domain/pokemon/species';
 import {
@@ -295,8 +295,12 @@ export const finishRound = async (
   const own = currentLevel(skill, owner.school_year, played);
   const reached = currentLevel(skill, owner.school_year, after);
   const at = { skill, level: round.level, schoolYear: owner.school_year };
-  const effort = effortOf({ ...at, rounds: played });
+  const last = played.at(-1);
+  const isReview = last !== undefined && isDueForReview(last.finishedAt, new Date());
+  const effort = effortOf({ ...at, rounds: played, isReview });
   const mastered = effort === 'easy';
+  const needed = neededForAPart(round.questions.map(({ response }) => response));
+  const part = !mastered && firstTry >= needed;
   const { number: species } = meetPokemon({ skill, effort, caught, seed: randomUUID() });
   // More tries are there to learn: what catches it is getting everything right at first.
   const isCaught = firstTry === round.questions.length;
@@ -309,17 +313,19 @@ export const finishRound = async (
       species,
       caught: isCaught,
       mastered,
+      part,
     })
     .execute();
   return {
     ...encounterView(species, isCaught),
     ...(isCaught ? openedBy(caught, species) : {}),
     ...(reached > own ? { levelUp: reached } : {}),
-    // The one that masters it still counts, and says that the next won't.
+    // The one that masters it still counts, as one to go back to it does, and says that the next won't.
     ...(effortOf({ ...at, rounds: after }) === 'easy' ? { mastered: true } : {}),
     balls: {
       ...(await ballsOf(trx, owner.child_id)),
-      earned: !mastered && firstTry >= ENOUGH_FOR_A_PART,
+      earned: part,
+      needed,
     },
   };
 };

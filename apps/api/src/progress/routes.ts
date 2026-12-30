@@ -14,7 +14,7 @@ const skillParams = idParams.extend({ skill: z.string().min(1).max(60) });
 
 /** Where a child is in each skill, how they're doing, and what their family wants first. */
 export const progressRoutes =
-  (signedIn: SignedIn) =>
+  (signedIn: SignedIn, asAdult: SignedIn) =>
   async (scope: FastifyInstance): Promise<void> => {
     scope.get('/children/:id/skills', async (request, reply) =>
       signedIn(request, reply, async (trx) => ({
@@ -33,7 +33,7 @@ export const progressRoutes =
     );
 
     scope.put('/children/:id/skills/:skill', async (request, reply) =>
-      signedIn(request, reply, async (trx) => {
+      asAdult(request, reply, async (trx) => {
         const { id, skill } = parse(skillParams, request.params);
         const { choice } = parse(skillChoiceSchema, request.body);
         const child = await findChild(trx, id);

@@ -4,6 +4,7 @@ import { betterAuth } from 'better-auth';
 
 import type { GoogleConfig } from '../config.js';
 
+import { logSignIn } from '../log.js';
 import { authSchema } from './schema.js';
 
 export const AUTH_BASE_PATH = '/api/auth';
@@ -12,7 +13,7 @@ export const AUTH_BASE_PATH = '/api/auth';
 export const SIGN_IN_PAGE = '/entrar';
 
 /** Host-only, https-only, and out of reach of the page's scripts. */
-const COOKIE_PREFIX = '__Host-mathemon';
+export const COOKIE_PREFIX = '__Host-mathemon';
 
 /** The header Better Auth reads the visitor's address from. Only the API writes it (visitor.ts). */
 export const VISITOR_ADDRESS_HEADER = 'x-mathemon-visitor';
@@ -23,7 +24,7 @@ const DAY = 24 * 60 * MINUTE;
 /** A family's tablet stays signed in while it's used: two months from the last day it was. */
 const SESSION_SECONDS = 60 * DAY;
 
-/** How long after signing in the account can be deleted: a child has the tablet, not the way in. */
+/** How long after signing in the account can be deleted, or its PIN changed: a child has the tablet, not the way in. */
 const RECENT_SECONDS = 10 * MINUTE;
 
 export interface AuthOptions {
@@ -112,13 +113,13 @@ const instance = ({ pool, secret, appOrigin, google }: AuthOptions) =>
     },
     onAPIError: { errorURL: `${appOrigin}${SIGN_IN_PAGE}` },
     telemetry: { enabled: false },
-    logger: { level: 'error' },
+    logger: { level: 'error', log: logSignIn },
   });
 
 export interface Account {
   id: string;
   email: string;
-  /** Signed in moments ago, as deleting the account asks. */
+  /** Signed in moments ago, as deleting the account asks, and changing a PIN that was forgotten. */
   recent: boolean;
 }
 

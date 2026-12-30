@@ -1,10 +1,11 @@
 name: 📦 Release
 
 # After CI passes on main:
-#   1. version: apply the changesets (versions and changelogs) and commit the result.
-#   2. deploy: build and push the image of every deployable whose version is ahead of the umbrella chart, then write
-#      the new tags into the chart, which is deployed from main.
-# One workflow with two jobs, rather than a chain of workflow_run workflows: both jobs work on the commit CI tested,
+#   1. version: apply the changesets (versions and changelogs).
+#   2. commit: check that it's only that, and push it.
+#   3. build: build and push the image of every deployable whose version is ahead of the umbrella chart.
+#   4. deploy: write the new tags into the chart, which is deployed from main.
+# One workflow with four jobs, rather than a chain of workflow_run workflows: they all work on the commit CI tested,
 # never on whatever main points to by the time they start. Only the images need the operator's own runner, which can
 # reach the registry.
 on:
@@ -17,8 +18,10 @@ on:
 env:
   TURBO_TELEMETRY_DISABLED: 1
 
+# What builds and versions runs hundreds of other people's packages, so it can't write here: what it makes goes on to
+# two short jobs that install nothing, look at it, and push.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release
@@ -33,8 +36,6 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    outputs:
-      sha: ${{ steps.commit.outputs.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,6 +43,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           # Changesets links each changelog entry to the commit that added it.
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-node
       - uses: ./.github/actions/setup-pnpm
@@ -55,32 +57,66 @@ jobs:
           else
             echo "::notice::No changesets: nothing to version."
           fi
+          git add -A
+          git diff --cached --no-renames > "$RUNNER_TEMP/versions.patch"
+
+      - name: Hand the versions over
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: versions
+          path: ${{ runner.temp }}/versions.patch
+          if-no-files-found: error
+          retention-days: 1
+
+  commit:
+    name: Commit the versions
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Get the versions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: versions
+          path: ${{ runner.temp }}
 
       - name: Commit the release
         id: commit
         env:
           TESTED: ${{ github.event.workflow_run.head_sha || github.sha }}
-          HUSKY: 0
         run: |
           git fetch --quiet origin main
           if [ "$(git rev-parse origin/main)" != "$TESTED" ]; then
             echo "::notice::main has moved past $TESTED. The release after CI passes on the newer commit includes this one."
             exit 0
           fi
-          git add -A
-          if ! git diff --cached --quiet; then
+          if [ -s "$RUNNER_TEMP/versions.patch" ]; then
+            git apply --index "$RUNNER_TEMP/versions.patch"
+            # As it was before the patch, which could have changed it too.
+            git show HEAD:scripts/only-versions.sh | bash
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -m "Release: bump versions [skip ci]"
             git push origin HEAD:main
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-  deploy:
-    name: Build and deploy
-    needs: version
-    if: needs.version.outputs.sha != ''
+  build:
+    name: Build and push the images
+    needs: commit
+    if: needs.commit.outputs.sha != ''
     runs-on: [self-hosted, linux]
     timeout-minutes: 60
+    outputs:
+      tags: ${{ steps.push.outputs.tags }}
     steps:
       # The registry's host is the operator's, and this repository's logs are public: masked before any
       # step could print it.
@@ -90,7 +126,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.version.outputs.sha }}
+          ref: ${{ needs.commit.outputs.sha }}
+          persist-credentials: false
 
       - uses: ./.github/actions/setup-node
       - uses: ./.github/actions/setup-pnpm
@@ -131,13 +168,13 @@ jobs:
       # Tags are <version>.<short sha>, pushed to the runner's DOCKER_REGISTRY. The build runs under emulation when
       # the runner's architecture differs from the cluster's, so images are built one at a time.
       - name: Build and push images
+        id: push
         if: steps.plan.outputs.due == 'true'
         run: |
           : "${DOCKER_REGISTRY:?The runner must set DOCKER_REGISTRY}"
           export DOCKER_PLATFORM="${DOCKER_PLATFORM:-linux/amd64}"
           DOCKER_TAG_SUFFIX="$(git rev-parse --short HEAD)"
           export DOCKER_TAG_SUFFIX
-          echo "DOCKER_TAG_SUFFIX=$DOCKER_TAG_SUFFIX" >> "$GITHUB_ENV"
           filters=()
           while read -r _ name _; do
             filters+=("--filter=$name")
@@ -154,24 +191,49 @@ jobs:
             fi
             echo "::warning::Building and pushing the images failed (attempt $attempt of 3): trying again"
           done
+          {
+            echo 'tags<<END'
+            while read -r key _ version; do
+              echo "$key $version.$DOCKER_TAG_SUFFIX"
+            done < "$RUNNER_TEMP/release-plan"
+            echo END
+          } >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy them
+    needs: [commit, build]
+    if: needs.build.outputs.tags != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.commit.outputs.sha }}
+
+      - uses: ./.github/actions/setup-yq
 
       # If main has moved on, the push fails and nothing is lost: the next release still finds these versions ahead
       # of the chart and builds them again.
       - name: Write image tags into the umbrella chart
-        if: steps.plan.outputs.due == 'true'
         env:
-          HUSKY: 0
+          TAGS: ${{ needs.build.outputs.tags }}
         run: |
-          tags=()
-          while read -r key _ version; do
-            tag="$version.$DOCKER_TAG_SUFFIX"
+          names=()
+          while read -r key tag; do
+            if ! [[ "$key" =~ ^[a-z-]+$ && "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9a-f]{7,40}$ ]]; then
+              echo "::error::Not the tag of an image"
+              exit 1
+            fi
             KEY="$key" TAG="$tag" yq -i '.[env(KEY)].image.tag = env(TAG)' helm-charts/mathemon/values.yaml
-            tags+=("$key-v$tag")
-          done < "$RUNNER_TEMP/release-plan"
+            names+=("$key-v$tag")
+          done <<< "$TAGS"
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "Release: update image tags [skip ci]" -- helm-charts/mathemon/values.yaml
           git push origin HEAD:main
-          for tag in "${tags[@]}"; do
-            git tag "$tag"
+          for name in "${names[@]}"; do
+            git tag "$name"
           done
-          git push origin "${tags[@]}"
+          git push origin "${names[@]}"

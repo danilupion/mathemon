@@ -137,6 +137,20 @@ describe('another family', () => {
       });
     }));
 
+  it('keeps its PIN, which is all that can be changed of a family', async () =>
+    inRolledBackTransaction(async (client) => {
+      const ana = await newPlayer(client);
+      await client.query(`UPDATE app.families SET pin = 'kept'`);
+      await newPlayer(client);
+      const change = await client.query(`UPDATE app.families SET pin = 'other' WHERE id = $1`, [
+        ana.family,
+      ]);
+      expect(change.rowCount).toBe(0);
+      expect(await errorCode(client, 'UPDATE app.families SET created_at = now()')).toBe('42501');
+      await as(client, ana.user);
+      expect(await one(client, 'SELECT pin FROM app.families')).toEqual({ pin: 'kept' });
+    }));
+
   it('keeps its children when someone else tries to change or delete them', async () =>
     inRolledBackTransaction(async (client) => {
       const ana = await newPlayer(client);

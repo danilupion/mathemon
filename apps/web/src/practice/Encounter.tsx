@@ -21,7 +21,7 @@ import { StartRound } from './StartRound';
 /** The part of a Poké Ball that the round has given, or what it takes to get one. */
 const EarnedPart = ({
   child,
-  balls: { balls, parts, earned },
+  balls: { balls, parts, earned, needed },
 }: {
   child: string;
   balls: NonNullable<EncounterView['balls']>;
@@ -36,7 +36,7 @@ const EarnedPart = ({
       )}
     >
       <BallParts parts={isWhole ? 3 : parts} className={css({ boxSize: '12', flexShrink: '0' })} />
-      <p>{t(earned ? `earned${parts as 0 | 1 | 2}` : 'notEarned', { balls })}</p>
+      <p>{t(earned ? `earned${parts as 0 | 1 | 2}` : 'notEarned', { balls, needed })}</p>
       {isWhole && (
         <Link href={`/jugar/${child}/combate`} className={button({ look: 'outline' })}>
           {t('goToBattle')}

@@ -272,7 +272,7 @@ describe('a round corrected as it goes', () => {
     }
     const { balls, ...encounter } = met;
     expect(encounter).toMatchObject({ caught: true });
-    expect(balls).toEqual({ balls: 0, parts: 1, earned: true });
+    expect(balls).toEqual({ balls: 0, parts: 1, earned: true, needed: 5 });
 
     const { rounds, next } = (
       await browser.send('GET', `/api/children/${child}/history`)

@@ -12,6 +12,10 @@ export interface PlayedRound {
 const WELL = 0.9;
 const BADLY = 0.5;
 
+/** Whether nearly everything was right at first. */
+export const wentWell = ({ questions, firstTry }: PlayedRound): boolean =>
+  firstTry / questions >= WELL;
+
 /** How many rounds in a row it takes to move. */
 const IN_A_ROW = 2;
 
@@ -31,14 +35,14 @@ export const currentLevel = (
   let level = startingLevel(skill, schoolYear) ?? 1;
   let well: number[] = [];
   let badly: number[] = [];
-  for (const { level: played, questions, firstTry } of rounds) {
-    const right = firstTry / questions;
-    if (right >= WELL) {
+  for (const round of rounds) {
+    const { level: played, questions, firstTry } = round;
+    if (wentWell(round)) {
       if (played >= level) {
         well.push(played);
         badly = [];
       }
-    } else if (right <= BADLY) {
+    } else if (firstTry / questions <= BADLY) {
       if (played <= level) {
         badly.push(played);
         well = [];

@@ -67,7 +67,8 @@ const pickOne = (candidates: readonly Species[], evolvedWeight: number, rng: Rng
 /**
  * Which one turns up after a round. Most live where the skill's types do, in the region where the child is; some come
  * from regions they've been through, and some are of any type, just passing by. One they don't have comes before any
- * they do, but what's easy for them only brings those they have.
+ * they do; but once they have all of the skill's own, only those passing by are new, and what's easy for them only brings
+ * those they have.
  */
 export const meetPokemon = ({ skill, effort, caught, seed }: MeetOptions): Species => {
   const rng = seededRng(seed);
@@ -88,8 +89,7 @@ export const meetPokemon = ({ skill, effort, caught, seed }: MeetOptions): Speci
     species.filter((each) => isOfType(each, skill.pokemon));
 
   const candidates = [
-    ...(isVisitor ? [] : inTurn(atHome(fresh))),
-    ...inTurn(fresh),
+    ...inTurn(isVisitor ? fresh : atHome(fresh)),
     ...inTurn(atHome(known)),
     known,
   ].find((group) => group.length > 0);

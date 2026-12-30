@@ -2,6 +2,7 @@ import type {
   BattlesView,
   BattleView,
   ChildView,
+  FamilyView,
   HistoryPage,
   PokedexView,
   ProgressView,
@@ -59,6 +60,9 @@ export const getSession = cache(async (): Promise<SessionView | undefined> => {
   }
   return status === 200 ? (body as SessionView) : undefined;
 });
+
+/** Whether the adults' pages are open here. */
+export const getFamily = cache(async () => read<FamilyView>('/api/family'));
 
 export const getChildren = cache(
   async (): Promise<ChildView[]> =>

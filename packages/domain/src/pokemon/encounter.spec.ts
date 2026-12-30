@@ -178,9 +178,29 @@ describe('the homes', () => {
 });
 
 describe('a round', () => {
-  it('leads to a new Pokémon while there is one left, and then to a known one', () => {
-    const everyone = catchSome(SPECIES.length + 1, 'own');
-    expect(new Set(everyone.slice(0, -1)).size).toBe(SPECIES.length);
+  it('leads to a new Pokémon while its skill has one left, and never leaves one out', () => {
+    const caught = new Set<number>();
+    const skill = skillOf('addition');
+    // The first twenty of a skill are all new; going from one skill to another, everyone turns up in the end.
+    for (let index = 0; index < 20; index += 1) {
+      caught.add(meetPokemon({ skill, effort: 'own', caught, seed: `first-${index}` }).number);
+    }
+    expect(caught.size).toBe(20);
+    catchSome(4000, 'own', caught);
+    expect(caught.size).toBe(SPECIES.length);
+  });
+
+  it('brings few new ones once the child has all of its skill', () => {
+    const skill = skillOf('shaded-part');
+    const home = speciesFrom(kanto).filter(({ types }) =>
+      types.some((type) => skill.pokemon.includes(type)),
+    );
+    const caught = new Set(home.map(({ number }) => number));
+    expect(leftToCatch(skill, caught)).toBe(0);
+    const met = meetMany(400, { skill, effort: 'own', caught });
+    const fresh = share(met, ({ number }) => !caught.has(number));
+    expect(fresh).toBeGreaterThan(0.15);
+    expect(fresh).toBeLessThan(0.35);
   });
 
   it('travels the regions in order', () => {

@@ -10,6 +10,7 @@ import { visitorAddress } from './visitor.js';
 const FLOWS: Readonly<Record<SignInReason, Readonly<Record<string, unknown>>>> = {
   signIn: { callbackURL: '/', errorCallbackURL: SIGN_IN_PAGE, requestSignUp: true },
   deleteAccount: { callbackURL: '/familia/borrar', errorCallbackURL: '/familia/borrar' },
+  forgotPin: { callbackURL: '/familia/pin', errorCallbackURL: '/familia/pin' },
 };
 
 /** What Google sends back that Better Auth reads. */
@@ -91,9 +92,7 @@ export const authRoutes =
     scope.post('/auth/google', async (request, reply) => {
       const { reason } = parse(signInSchema, request.body);
       const { account } =
-        reason === 'deleteAccount'
-          ? await auth.accountOf(cookieHeaders(request), { extend: false })
-          : {};
+        reason === 'signIn' ? {} : await auth.accountOf(cookieHeaders(request), { extend: false });
       const response = await ask(request, reply, '/sign-in/social', {
         provider: 'google',
         ...FLOWS[reason],
@@ -129,7 +128,8 @@ export const authRoutes =
       },
     );
 
-    for (const path of ['/sign-out', '/delete-user']) {
+    // `revoke-sessions` closes the account's on every device, this one's too.
+    for (const path of ['/sign-out', '/revoke-sessions', '/delete-user']) {
       scope.post(`/auth${path}`, async (request, reply) => {
         const response = await ask(request, reply, path, {});
         return response.ok ? { ok: true } : refuse(reply, response);

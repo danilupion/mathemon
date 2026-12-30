@@ -311,10 +311,30 @@ describe('the Poké Balls', () => {
   it('are made a part at a time, in rounds with at least half right', async () => {
     const browser = await harness.family();
     const child = await newFighter(browser);
-    expect(await practise(browser, child, 5)).toEqual({ balls: 0, parts: 1, earned: true });
-    expect(await practise(browser, child, 6)).toEqual({ balls: 0, parts: 1, earned: false });
-    expect(await practise(browser, child, 1)).toEqual({ balls: 0, parts: 2, earned: true });
-    expect(await practise(browser, child, 1)).toEqual({ balls: 1, parts: 0, earned: true });
+    expect(await practise(browser, child, 5)).toEqual({
+      balls: 0,
+      parts: 1,
+      earned: true,
+      needed: 5,
+    });
+    expect(await practise(browser, child, 6)).toEqual({
+      balls: 0,
+      parts: 1,
+      earned: false,
+      needed: 5,
+    });
+    expect(await practise(browser, child, 1)).toEqual({
+      balls: 0,
+      parts: 2,
+      earned: true,
+      needed: 5,
+    });
+    expect(await practise(browser, child, 1)).toEqual({
+      balls: 1,
+      parts: 0,
+      earned: true,
+      needed: 5,
+    });
     expect(await ready(browser, child)).toEqual({ balls: { balls: 1, parts: 0 }, current: null });
   });
 

@@ -26,7 +26,7 @@ export interface SkillStateView {
   readonly level: number;
   /** It was practised, and so long ago that it's worth going back to. */
   readonly due: boolean;
-  /** The levels that have nothing new to give them. */
+  /** The levels that have nothing new to give them, but for one round when it's `due`. */
   readonly mastered: readonly number[];
   readonly choice: SkillChoice | null;
 }
@@ -107,8 +107,8 @@ export interface EncounterView {
   readonly levelUp?: number;
   /** After the round, its level has nothing new to give the child: no Pokémon they don't have, no Poké Balls. */
   readonly mastered?: true;
-  /** The Poké Balls the child has after the round, and whether it has given them a part of one. */
-  readonly balls?: Balls & { readonly earned: boolean };
+  /** The Poké Balls the child has after the round, whether it has given them a part of one, and what that takes. */
+  readonly balls?: Balls & { readonly earned: boolean; readonly needed: number };
 }
 
 export interface RoundView {
@@ -226,6 +226,13 @@ export interface PokedexView {
 /** Who is signed in. */
 export interface SessionView {
   email: string;
-  /** Signed in moments ago, which deleting the account asks for. */
+  /** Signed in moments ago, which deleting the account asks for, and changing a PIN that was forgotten. */
   recent: boolean;
+}
+
+/** The adults' pages. */
+export interface FamilyView {
+  hasPin: boolean;
+  /** There's no PIN, or it was given in this browser moments ago. */
+  isOpen: boolean;
 }

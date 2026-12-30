@@ -186,6 +186,14 @@ export const practised = async (
          FROM asked`,
     [childOf(page), rounds, skill, level, right],
   );
+  // What turned up is the one they have already, whatever they got right.
+  await query(
+    `INSERT INTO app.encounters (family_id, child_id, round_id, species, caught, part)
+       SELECT r.family_id, r.child_id, r.id, 1, $2::int = 10, $2::int >= 5 FROM app.rounds r
+        WHERE r.child_id = $1 AND r.finished_at IS NULL
+          AND EXISTS (SELECT FROM app.questions q WHERE q.round_id = r.id)`,
+    [childOf(page), right],
+  );
   // Once finished, a round takes no more answers.
   await query(
     `UPDATE app.rounds r SET finished_at = now()
@@ -264,6 +272,8 @@ export const workOut = async (page: Page): Promise<number> => {
 
 /** Nothing axe finds wrong, to WCAG 2.2 AA, on light and on dark, and nothing wider than the screen. */
 export const expectAccessible = async (page: Page): Promise<void> => {
+  // Going from one page to another, Next puts the title a moment after the rest.
+  await expect(page).toHaveTitle(/./);
   for (const colorScheme of ['dark', 'light'] as const) {
     // Without the transitions, which would be measured half way.
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });

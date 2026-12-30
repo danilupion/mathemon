@@ -176,6 +176,19 @@ describe('signing in again', () => {
 });
 
 describe('an account', () => {
+  it('is signed out on every device at once, and nobody else is', async () => {
+    const browser = await harness.family();
+    const other = await harness.family();
+    const tablet = harness.browser();
+    await harness.goThrough(tablet, { email: browser.email });
+    const statusOf = async (one: typeof tablet) =>
+      (await one.send('GET', '/api/session')).statusCode;
+    expect([await statusOf(browser), await statusOf(tablet)]).toEqual([200, 200]);
+    expect((await browser.send('POST', '/api/auth/revoke-sessions', {})).statusCode).toBe(200);
+    expect([await statusOf(browser), await statusOf(tablet)]).toEqual([401, 401]);
+    expect(await statusOf(other)).toBe(200);
+  });
+
   it('is deleted only just after signing in, and its family with it', async () => {
     const browser = await harness.family();
     const { email } = browser;

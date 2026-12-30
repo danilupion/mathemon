@@ -1,7 +1,8 @@
 import type { z } from 'zod';
 
 /** What a refused request is told; the app has a text for each. */
-export type RefusalKey = 'invalid' | 'notFound' | 'taken' | 'conflict' | 'limit';
+export type RefusalKey =
+  'invalid' | 'notFound' | 'taken' | 'conflict' | 'limit' | 'locked' | 'wrongPin';
 
 const STATUS: Readonly<Record<RefusalKey, number>> = {
   invalid: 400,
@@ -9,6 +10,9 @@ const STATUS: Readonly<Record<RefusalKey, number>> = {
   taken: 409,
   conflict: 409,
   limit: 429,
+  // What only an adult does, without the PIN.
+  locked: 403,
+  wrongPin: 403,
 };
 
 /** Thrown inside a route to refuse the request and roll back whatever it wrote. */

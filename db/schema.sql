@@ -333,6 +333,7 @@ CREATE TABLE app.encounters (
     met_at timestamp with time zone DEFAULT now() NOT NULL,
     starter_of text,
     mastered boolean DEFAULT false NOT NULL,
+    part boolean DEFAULT false NOT NULL,
     CONSTRAINT encounters_round_or_starter CHECK (((round_id IS NULL) = (starter_of IS NOT NULL))),
     CONSTRAINT encounters_species_check CHECK ((species > 0)),
     CONSTRAINT encounters_starter_is_caught CHECK (((starter_of IS NULL) OR caught)),
@@ -348,7 +349,9 @@ ALTER TABLE app.encounters OWNER TO mathemon_owner;
 
 CREATE TABLE app.families (
     id uuid DEFAULT uuidv7() NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    pin text,
+    CONSTRAINT families_pin_check CHECK ((pin <> ''::text))
 );
 
 
@@ -1388,10 +1391,24 @@ GRANT INSERT(mastered) ON TABLE app.encounters TO mathemon_app;
 
 
 --
+-- Name: COLUMN encounters.part; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT INSERT(part) ON TABLE app.encounters TO mathemon_app;
+
+
+--
 -- Name: TABLE families; Type: ACL; Schema: app; Owner: mathemon_owner
 --
 
 GRANT SELECT,DELETE ON TABLE app.families TO mathemon_app;
+
+
+--
+-- Name: COLUMN families.pin; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT UPDATE(pin) ON TABLE app.families TO mathemon_app;
 
 
 --

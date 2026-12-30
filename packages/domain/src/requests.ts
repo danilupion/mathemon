@@ -57,8 +57,17 @@ export const battleAnswerSchema = newAttemptSchema.extend({ question: z.uuid() }
 /** Whether to throw a Poké Ball at the one that was beaten, or keep it. */
 export const ballSchema = z.strictObject({ throw: z.boolean() });
 
-/** Why someone goes to Google: to get in, with an account made the first time, or to delete it. */
+const pin = z.string().regex(/^\d{4,8}$/);
+
+/** The PIN that opens the adults' pages, when it's given and when it's set; null takes it away. */
+export const unlockSchema = z.strictObject({ pin });
+export const newPinSchema = z.strictObject({ pin: pin.nullable() });
+
+/**
+ * Why someone goes to Google: to get in, with an account made the first time, or to show that they're still who has it,
+ * to delete it or because they forgot the PIN.
+ */
 export const signInSchema = z.strictObject({
-  reason: z.enum(['signIn', 'deleteAccount']),
+  reason: z.enum(['signIn', 'deleteAccount', 'forgotPin']),
 });
 export type SignInReason = z.infer<typeof signInSchema>['reason'];

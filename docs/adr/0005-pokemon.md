@@ -24,14 +24,18 @@ to be in, and a reason to try what's harder.
 - **How hard it is counts against the child's own level,** never the same for everyone. Above it, evolutions are
   likelier.
 - **What's mastered brings nothing new:** no Pokémon they don't have, after a round or in a battle, and no part of a Poké
-  Ball. A level is mastered with three perfect rounds, there or higher up, if it's below the child's own or two school
-  years or more behind theirs. So whoever still needs it travels as far with it as anyone. Tiles say so before playing,
-  and the round that masters it says so at its end (`packages/domain/src/effort.ts`).
-- **A new rule takes nothing back:** each encounter keeps whether its round was of something mastered.
+  Ball. A level is mastered with three rounds of nine or ten right at first, there or higher up, if it's below the
+  child's own or two school years or more behind theirs. So whoever still needs it travels as far with it as anyone.
+  Tiles say so before playing, and the round that masters it says so at its end (`packages/domain/src/effort.ts`).
+- **Going back to it after three weeks is worth one round,** which is what the tile's «¿Te acuerdas?» asks for.
+- **A new rule takes nothing back:** each encounter keeps whether its round was of something mastered, and whether it
+  gave a part of a Poké Ball.
 - **Families in order.** An evolution turns up only once the one before it is caught. If the one before is from a region
   not open yet, it isn't waited for.
 - **Legendary ones wait** until half their region is caught.
-- **Nothing is repeated while something new is left,** and what's caught is never taken back, whatever region it's from.
+- **Nothing is repeated while the skill has something new left.** Once all of its two types are caught, only those
+  passing by are new, one in four: the way forward is through other skills. What's caught is never taken back, whatever
+  region it's from.
 - **The child chooses who keeps them company** among those they've caught, and changes it whenever they like. Until then
   it's their first starter or, without one, the last they caught.
 - **Battles are against common ones:** the first of each family, never legendary, new ones likelier than known ones
@@ -44,6 +48,9 @@ to be in, and a reason to try what's harder.
   fifty Pokémon scattered over six regions, none of them near complete, and nothing ever opened.
 - **Only the child's own level to tell what's easy,** as until 2026-12-30: a skill ends, so a 6th-year child stayed
   for ever at the last level of the times tables, from the 2nd year. They were the quickest way to all 1,025.
+- **New ones of any type once a skill's own are all caught,** as until 2026-12-30: a single skill was enough for the
+  whole Pokédex. In a simulation of 200 perfect rounds, it now brings about a hundred, and those who go from one skill to
+  another get as many as before, in any year.
 - **By the child's age or school year:** simpler to explain, but it rewards a birthday instead of the work.
 - **Opening a region with all of the one before:** most children would never leave Kanto.
 - **All of them from the start:** the same scattering, with nothing to look forward to.

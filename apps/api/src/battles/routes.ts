@@ -27,9 +27,10 @@ import {
 
 const HOUR_MS = 60 * 60 * 1000;
 
-/** What an account can start in an hour: more than a whole family plays, and few enough to keep. */
+/** What an account can start in an hour and in a day: more than a whole family plays, and few enough to keep. */
 const BATTLES_PER_HOUR = 200;
 const TURNS_PER_HOUR = 3000;
+const TURNS_PER_DAY = 10_000;
 
 /** Battles against the game. The server asks, times and grades; the browser only says what the child does. */
 export const battleRoutes =
@@ -37,6 +38,7 @@ export const battleRoutes =
   async (scope: FastifyInstance): Promise<void> => {
     const allowBattle = createRateLimiter({ limit: BATTLES_PER_HOUR, windowMs: HOUR_MS });
     const allowTurn = createRateLimiter({ limit: TURNS_PER_HOUR, windowMs: HOUR_MS });
+    const allowTurnToday = createRateLimiter({ limit: TURNS_PER_DAY, windowMs: 24 * HOUR_MS });
 
     scope.get('/children/:id/battles', async (request, reply) =>
       signedIn(request, reply, async (trx) =>
@@ -76,7 +78,7 @@ export const battleRoutes =
     scope.post('/battles/:id/turns', async (request, reply) =>
       signedIn(request, reply, async (trx, account): Promise<BattleView> => {
         const { id } = parse(idParams, request.params);
-        if (!allowTurn(account.id)) {
+        if (!allowTurn(account.id) || !allowTurnToday(account.id)) {
           throw new Refusal('limit');
         }
         await takeTurn(trx, id, parse(moveSchema, request.body).move);

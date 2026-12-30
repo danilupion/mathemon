@@ -76,6 +76,7 @@ export interface AppEncounters {
   id: Generated<string>;
   mastered: Generated<boolean>;
   met_at: Generated<Timestamp>;
+  part: Generated<boolean>;
   round_id: string | null;
   species: number;
   starter_of: string | null;
@@ -84,6 +85,7 @@ export interface AppEncounters {
 export interface AppFamilies {
   created_at: Generated<Timestamp>;
   id: Generated<string>;
+  pin: string | null;
 }
 
 export interface AppFamilyMembers {

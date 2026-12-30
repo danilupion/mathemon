@@ -175,12 +175,21 @@ const numberOf = (text: string): Rational => {
   return value;
 };
 
-/** What a fraction is worth, as written. */
-const fractionValue = ({ whole = '0', n = '0', d = '1' }: AnswerOf<'fraction'>): Rational =>
-  rational(Number(whole) * Number(d) + Number(n), Number(d));
+/** What a fraction is worth, as written, or undefined when it's too long to be exact: no solution is. */
+const fractionValue = ({
+  whole = '0',
+  n = '0',
+  d = '1',
+}: AnswerOf<'fraction'>): Rational | undefined => {
+  const parts = Number(whole) * Number(d) + Number(n);
+  return Number.isSafeInteger(parts) ? rational(parts, Number(d)) : undefined;
+};
 
 const gradeFraction = (solution: SolutionOf<'fraction'>, answer: AnswerOf<'fraction'>): Grade => {
   const value = fractionValue(answer);
+  if (value === undefined) {
+    return { verdict: 'incorrect' };
+  }
   if (!equals(value, solution.value)) {
     return incorrect(solution.mistakes, (mistake) => equals(mistake.value, value));
   }

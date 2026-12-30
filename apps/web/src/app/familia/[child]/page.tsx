@@ -6,7 +6,8 @@ import { MAX_TRIES } from '@mathemon/domain/round';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { css, cx } from 'styled-system/css';
 
-import { getChild, getProgress, getSkills } from '@/data';
+import { getChild, getFamily, getProgress, getSkills } from '@/data';
+import { EnterPin } from '@/family/Pin';
 import { PokemonImage } from '@/pokedex/PokemonImage';
 import { toneOf } from '@/pokedex/tone';
 import { topicsFor } from '@/practice/topics';
@@ -97,6 +98,9 @@ const grid = css({
 /** For the adult: how a child is doing, what keeps going wrong, and how they practise. */
 const ProgressPage = async ({ params }: Props) => {
   const child = await getChild((await params).child);
+  if (!(await getFamily()).isOpen) {
+    return <EnterPin />;
+  }
   const [{ skills, mistakes }, states] = await Promise.all([
     getProgress(child.id),
     getSkills(child.id),

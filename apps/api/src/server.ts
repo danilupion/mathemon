@@ -6,6 +6,7 @@ import { buildApp } from './app.js';
 import { createAuth } from './auth/auth.js';
 import { forgetExpired } from './auth/forget.js';
 import { loadConfig } from './config.js';
+import { requestForLog } from './log.js';
 
 const config = loadConfig(process.env);
 
@@ -31,9 +32,10 @@ if (signIn.rows[0]?.login !== 'mathemon_auth' || app.rows[0]?.login !== 'mathemo
 }
 
 const server = buildApp({
-  logger: { level: config.logLevel },
+  logger: { level: config.logLevel, serializers: { req: requestForLog } },
   appOrigin: config.appOrigin,
   db,
+  secret: config.authSecret,
   auth: createAuth({
     pool: authPool,
     secret: config.authSecret,

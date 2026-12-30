@@ -20,7 +20,7 @@ export const idParams = z.strictObject({ id: z.uuid() });
 const MAX_CHILDREN = 12;
 
 /** The account's family, created with its first child. */
-const ownFamily = async (trx: Transaction<DB>): Promise<string> => {
+export const ownFamily = async (trx: Transaction<DB>): Promise<string> => {
   const { rows } = await sql<{ id: string }>`
     select coalesce(private.my_family(), private.create_family()) as id`.execute(trx);
   const [family] = rows;
@@ -90,7 +90,7 @@ export const findChild = async (trx: Transaction<DB>, id: string) => {
 };
 
 export const childRoutes =
-  (signedIn: SignedIn) =>
+  (signedIn: SignedIn, asAdult: SignedIn) =>
   async (scope: FastifyInstance): Promise<void> => {
     scope.get('/children', async (request, reply) =>
       signedIn(request, reply, async (trx) => ({
@@ -99,9 +99,16 @@ export const childRoutes =
     );
 
     scope.post('/children', async (request, reply) =>
-      signedIn(request, reply, async (trx) => {
+      asAdult(request, reply, async (trx) => {
         const { nickname, schoolYear } = parse(childSchema, request.body);
         const family = await ownFamily(trx);
+        // One at a time, or two at once would both see room for one more.
+        await trx
+          .selectFrom('app.families')
+          .select('id')
+          .where('id', '=', family)
+          .forUpdate()
+          .execute();
         const { children } = await trx
           .selectFrom('app.children')
           .select((eb) => eb.fn.countAll<string>().as('children'))
@@ -124,7 +131,7 @@ export const childRoutes =
     );
 
     scope.put('/children/:id', async (request, reply) =>
-      signedIn(request, reply, async (trx) => {
+      asAdult(request, reply, async (trx) => {
         const { id } = await findChild(trx, parse(idParams, request.params).id);
         const { nickname, schoolYear } = parse(childSchema, request.body);
         await trx
@@ -137,7 +144,7 @@ export const childRoutes =
     );
 
     scope.put('/children/:id/correction', async (request, reply) =>
-      signedIn(request, reply, async (trx) => {
+      asAdult(request, reply, async (trx) => {
         const { id } = await findChild(trx, parse(idParams, request.params).id);
         const { correction } = parse(correctionSchema, request.body);
         await trx.updateTable('app.children').set({ correction }).where('id', '=', id).execute();
@@ -146,7 +153,7 @@ export const childRoutes =
     );
 
     scope.put('/children/:id/tries', async (request, reply) =>
-      signedIn(request, reply, async (trx) => {
+      asAdult(request, reply, async (trx) => {
         const { id } = await findChild(trx, parse(idParams, request.params).id);
         const { tries } = parse(triesSchema, request.body);
         await trx.updateTable('app.children').set({ tries }).where('id', '=', id).execute();
@@ -155,7 +162,7 @@ export const childRoutes =
     );
 
     scope.put('/children/:id/battle-clock', async (request, reply) =>
-      signedIn(request, reply, async (trx) => {
+      asAdult(request, reply, async (trx) => {
         const { id } = await findChild(trx, parse(idParams, request.params).id);
         const { battleClock } = parse(battleClockSchema, request.body);
         await trx
@@ -168,7 +175,7 @@ export const childRoutes =
     );
 
     scope.delete('/children/:id', async (request, reply) =>
-      signedIn(request, reply, async (trx) => {
+      asAdult(request, reply, async (trx) => {
         const { id } = await findChild(trx, parse(idParams, request.params).id);
         await trx.deleteFrom('app.children').where('id', '=', id).execute();
         return { ok: true };

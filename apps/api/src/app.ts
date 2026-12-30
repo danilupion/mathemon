@@ -8,6 +8,8 @@ import { authRoutes } from './auth/routes.js';
 import { battleRoutes } from './battles/routes.js';
 import { pokemonRoutes } from './children/pokemon.js';
 import { childRoutes } from './children/routes.js';
+import { createAdults } from './family/adult.js';
+import { familyRoutes } from './family/routes.js';
 import { progressRoutes } from './progress/routes.js';
 import { refusalOf } from './refusal.js';
 import { roundRoutes } from './rounds/routes.js';
@@ -20,10 +22,18 @@ export interface AppOptions {
   db: Database;
   /** Better Auth, on mathemon_auth's pool. */
   auth: Auth;
+  /** Signs what says that the PIN was given. */
+  secret: string;
 }
 
 /** The API (ADR-0001): everything under `/api`, on the app's own origin, plus a liveness probe. */
-export const buildApp = ({ logger = false, appOrigin, db, auth }: AppOptions): FastifyInstance => {
+export const buildApp = ({
+  logger = false,
+  appOrigin,
+  db,
+  auth,
+  secret,
+}: AppOptions): FastifyInstance => {
   const app = Fastify({
     logger,
     // Longer than a gateway's usual idle timeout (60 s), so the gateway closes idle connections first.
@@ -67,11 +77,14 @@ export const buildApp = ({ logger = false, appOrigin, db, auth }: AppOptions): F
       );
       const signedIn = createSignedIn({ db, auth, appOrigin });
       await api.register(authRoutes({ auth, appOrigin }));
-      await api.register(childRoutes(signedIn));
+      const adults = createAdults(secret);
+      const asAdult = adults.only(signedIn);
+      await api.register(familyRoutes(signedIn, adults));
+      await api.register(childRoutes(signedIn, asAdult));
       await api.register(pokemonRoutes(signedIn));
       await api.register(roundRoutes(signedIn));
       await api.register(battleRoutes(signedIn));
-      await api.register(progressRoutes(signedIn));
+      await api.register(progressRoutes(signedIn, asAdult));
     },
     { prefix: '/api' },
   );

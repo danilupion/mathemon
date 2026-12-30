@@ -21,13 +21,17 @@ import {
 
 const historyQuery = z.strictObject({ before: z.uuid().optional() });
 
-/** Rounds an account can start in an hour: more than a whole family plays, and few enough to keep. */
+const HOUR_MS = 60 * 60 * 1000;
+
+/** Rounds an account can start in an hour and in a day: more than a whole family plays, and few enough to keep. */
 const ROUNDS_PER_HOUR = 200;
+const ROUNDS_PER_DAY = 600;
 
 export const roundRoutes =
   (signedIn: SignedIn) =>
   async (scope: FastifyInstance): Promise<void> => {
-    const allowRound = createRateLimiter({ limit: ROUNDS_PER_HOUR, windowMs: 60 * 60 * 1000 });
+    const allowRound = createRateLimiter({ limit: ROUNDS_PER_HOUR, windowMs: HOUR_MS });
+    const allowToday = createRateLimiter({ limit: ROUNDS_PER_DAY, windowMs: 24 * HOUR_MS });
 
     scope.post('/children/:id/rounds', async (request, reply) =>
       signedIn(request, reply, async (trx, account) => {
@@ -37,7 +41,7 @@ export const roundRoutes =
         if (!skill || level > skill.levels.length) {
           throw new Refusal('invalid');
         }
-        if (!allowRound(account.id)) {
+        if (!allowRound(account.id) || !allowToday(account.id)) {
           throw new Refusal('limit');
         }
         const owner = { family_id: child.family_id, child_id: child.id };

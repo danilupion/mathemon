@@ -114,7 +114,7 @@ test('without a Poké Ball, the one that is beaten says goodbye', async ({ page 
   await expect(page.getByText(/^¡Ha aparecido .+! ¿Qué hace Charizard\?$/)).toBeVisible();
   await fight(page, 1, true);
   await expect(page.getByText(/se despide y vuelve a la hierba\.$/)).toBeVisible();
-  await expect(page.getByText('Haz tres rondas con 5 aciertos o más y tendrás una.')).toBeVisible();
+  await expect(page.getByText(/^Haz tres rondas con 5 aciertos o más/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lanzar Poké Ball' })).toHaveCount(0);
   await expectAccessible(page);
 });
