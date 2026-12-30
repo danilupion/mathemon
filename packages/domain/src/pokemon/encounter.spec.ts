@@ -1,19 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Effort } from '../effort.js';
 import type { Skill } from '../skills.js';
 import type { MeetOptions } from './encounter.js';
 import type { Region } from './regions.js';
 import type { Species } from './species.js';
 
 import { SKILLS } from '../catalogue/index.js';
-import {
-  type Effort,
-  effortOf,
-  leftToCatch,
-  meetPokemon,
-  meetRival,
-  wildPokemon,
-} from './encounter.js';
+import { leftToCatch, meetPokemon, meetRival, wildPokemon } from './encounter.js';
 import { attacksOf } from './moves.js';
 import { isFrom, journeyOf, REGIONS, speciesFrom } from './regions.js';
 import { SPECIES, speciesOf } from './species.js';
@@ -183,30 +177,6 @@ describe('the homes', () => {
   });
 });
 
-describe('how hard a level is', () => {
-  const effort = (level: number, own: number, perfect = 0) =>
-    effortOf({ skill: skillOf('addition'), level, own, schoolYear: 2, perfect });
-
-  it('is for each child, from the one they are at', () => {
-    expect(effort(4, 4)).toBe('own');
-    expect(effort(5, 4)).toBe('hard');
-    expect(effort(3, 3)).toBe('own');
-    expect(effort(4, 3)).toBe('hard');
-  });
-
-  it('is hard beyond their school year, even at their own', () => {
-    const last = skillOf('addition').levels.length;
-    expect(effort(last, last)).toBe('hard');
-  });
-
-  it('is easy below theirs only after three perfect rounds', () => {
-    expect(effort(1, 4)).toBe('own');
-    expect(effort(1, 4, 2)).toBe('own');
-    expect(effort(1, 4, 3)).toBe('easy');
-    expect(effort(4, 4, 30)).toBe('own');
-  });
-});
-
 describe('a round', () => {
   it('leads to a new Pokémon while there is one left, and then to a known one', () => {
     const everyone = catchSome(SPECIES.length + 1, 'own');
@@ -240,14 +210,13 @@ describe('a round', () => {
     expect(here).toBeLessThan(0.8);
   });
 
-  it('only leads back when it is easy, and never opens a region', () => {
-    const skill = skillOf('addition');
-    const inJohto = new Set(some(kanto, 51));
-    const met = meetMany(200, { skill, effort: 'easy', caught: inJohto });
-    expect(met.every(({ number }) => isFrom(kanto, number) && !inJohto.has(number))).toBe(true);
-    const caught = new Set<number>();
-    catchSome(300, 'easy', caught);
-    expect(journeyOf(caught)).toMatchObject({ here: kanto, next: { left: 1 } });
+  it('only brings known ones when it is easy, whatever the skill and the region', () => {
+    for (const caught of [new Set([1]), new Set([25, 26]), new Set([...some(kanto, 51), 152])]) {
+      for (const skill of skills) {
+        const met = meetMany(50, { skill, effort: 'easy', caught });
+        expect(met.every(({ number }) => caught.has(number))).toBe(true);
+      }
+    }
   });
 
   it('brings evolved ones more often when it is hard', () => {
@@ -266,9 +235,9 @@ describe('a round', () => {
 });
 
 describe('the rival of a battle', () => {
-  const rivals = (id: string, caught: ReadonlySet<number>, count = 400) =>
-    Array.from({ length: count }, (_, index) =>
-      meetRival({ skill: skillOf(id), caught, seed: `rival ${index}` }),
+  const rivals = (id: string, caught: ReadonlySet<number>, effort: Effort = 'own') =>
+    Array.from({ length: 400 }, (_, index) =>
+      meetRival({ skill: skillOf(id), effort, caught, seed: `rival ${index}` }),
     );
 
   it('is a common one, from the regions that are open', () => {
@@ -305,8 +274,17 @@ describe('the rival of a battle', () => {
     const everything = new Set(SPECIES.map(({ number }) => number));
     for (const skill of skills) {
       for (const caught of [NOTHING, everything]) {
-        expect(meetRival({ skill, caught, seed: 'r' }).legendary).toBe(false);
+        for (const effort of ['own', 'easy'] as const) {
+          expect(meetRival({ skill, effort, caught, seed: 'r' }).legendary).toBe(false);
+        }
       }
+    }
+  });
+
+  it('is one they have when it is easy, also where they have none yet', () => {
+    for (const caught of [new Set([1]), new Set(some(kanto, 51))]) {
+      const met = rivals('times-tables', caught, 'easy');
+      expect(met.every(({ number }) => caught.has(number))).toBe(true);
     }
   });
 });

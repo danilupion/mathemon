@@ -16,7 +16,8 @@ export const ballsOf = async (trx: Transaction<DB>, child: string): Promise<Ball
     .where('e.caught', '=', true)
     .executeTakeFirstOrThrow();
   return ballsFrom({
-    earned: rounds.filter(({ firstTry }) => firstTry >= ENOUGH_FOR_A_PART).length,
+    earned: rounds.filter(({ firstTry, mastered }) => !mastered && firstTry >= ENOUGH_FOR_A_PART)
+      .length,
     thrown: Number(thrown),
   });
 };

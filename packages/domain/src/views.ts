@@ -26,6 +26,8 @@ export interface SkillStateView {
   readonly level: number;
   /** It was practised, and so long ago that it's worth going back to. */
   readonly due: boolean;
+  /** The levels that have nothing new to give them. */
+  readonly mastered: readonly number[];
   readonly choice: SkillChoice | null;
 }
 
@@ -103,6 +105,8 @@ export interface EncounterView {
   readonly opened?: OpenedView;
   /** The level of the skill that the round has just raised the child to. */
   readonly levelUp?: number;
+  /** After the round, its level has nothing new to give the child: no Pokémon they don't have, no Poké Balls. */
+  readonly mastered?: true;
   /** The Poké Balls the child has after the round, and whether it has given them a part of one. */
   readonly balls?: Balls & { readonly earned: boolean };
 }

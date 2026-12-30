@@ -22,7 +22,8 @@ everything: only a round with every answer right did that until now.
   as wrong, though the answer is kept. The family can stop the clock for each child. The database's time decides, with
   two seconds' grace for what's on its way; the page only shows it.
 - **Catching takes a Poké Ball, made of three parts:** the red half, the white half and the button. A round of practice
-  with five or more right first time gives one. Balls don't run out of date and there's no limit. One that's thrown
+  with five or more right first time gives one, unless it's of something they've mastered
+  ([ADR-0005](0005-pokemon.md)). Balls don't run out of date and there's no limit. One that's thrown
   always catches, so a battle that's won is a choice: throw it, or keep it for another. Losing costs nothing.
 - **A round with everything right still catches without a ball,** and it's the only way to evolutions and legendary
   ones. Battles are against the first of each family, in the regions open to the child.

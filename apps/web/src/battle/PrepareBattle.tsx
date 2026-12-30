@@ -27,6 +27,8 @@ export interface BattleSkill {
   mascot: number;
   /** The class that gives its tile a colour. */
   tone: string;
+  /** It only brings Pokémon they have. */
+  isMastered: boolean;
 }
 
 /** Who fights, and with what: choosing what starts it. */
@@ -125,7 +127,7 @@ export const PrepareBattle = ({
         </h2>
         <ErrorNotice error={error} />
         <ul className={tiles}>
-          {skills.map(({ id, name, mascot, tone }) => (
+          {skills.map(({ id, name, mascot, tone, isMastered }) => (
             <li key={id} className={cx(tile, tone)}>
               <form
                 onSubmit={(event) => {
@@ -136,6 +138,7 @@ export const PrepareBattle = ({
                 <SubmitButton data-face className={face} disabled={pending}>
                   <PokemonImage species={mascot} alt="" />
                   <span className={tileName}>{name}</span>
+                  {isMastered && <span className={css({ fontSize: 'sm' })}>{t('mastered')}</span>}
                 </SubmitButton>
               </form>
             </li>

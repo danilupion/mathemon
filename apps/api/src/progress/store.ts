@@ -12,6 +12,7 @@ import type { Transaction } from 'kysely';
 
 import { SKILLS } from '@mathemon/domain/catalogue/index';
 import { blockSchema } from '@mathemon/domain/content';
+import { masteredLevels } from '@mathemon/domain/effort';
 import { answerSchema, responseSchema, solutionSchema } from '@mathemon/domain/grading';
 import { currentLevel, isDueForReview } from '@mathemon/domain/level';
 import { sql } from 'kysely';
@@ -26,6 +27,8 @@ interface Child {
 export interface FinishedRound extends PlayedRound {
   skill: string;
   finishedAt: Date;
+  /** It was of something they'd mastered before, so it gave nothing new. */
+  mastered: boolean;
 }
 
 /**
@@ -44,14 +47,16 @@ export const finishedRounds = async (
       .leftJoin('app.attempts as a', (join) =>
         join.onRef('a.question_id', '=', 'q.id').on('a.number', '=', 1),
       )
+      .leftJoin('app.encounters as e', 'e.round_id', 'r.id')
       .where('r.child_id', '=', child)
       .where('r.kind', '=', 'practice')
       .where('r.finished_at', 'is not', null)
       .$if(skill !== undefined, (query) => query.where('q.skill', '=', skill ?? ''))
-      .groupBy(['r.id', 'q.skill', 'q.level'])
+      .groupBy(['r.id', 'q.skill', 'q.level', 'e.mastered'])
       .select((eb) => [
         'q.skill',
         'q.level',
+        'e.mastered',
         sql<Date>`r.finished_at`.as('finished_at'),
         eb.fn.count<string>('q.id').as('questions'),
         eb.fn.count<string>('q.id').filterWhere('a.verdict', '=', 'correct').as('first_try'),
@@ -65,6 +70,7 @@ export const finishedRounds = async (
     questions: Number(row.questions),
     firstTry: Number(row.first_try),
     finishedAt: row.finished_at,
+    mastered: row.mastered === true,
   }));
 
 const bySkill = (rounds: readonly FinishedRound[]): ReadonlyMap<string, FinishedRound[]> =>
@@ -85,6 +91,7 @@ export const readSkills = async (trx: Trx, child: Child, now: Date): Promise<Ski
       skill: skill.id,
       level: currentLevel(skill, child.school_year, rounds),
       due: last !== undefined && isDueForReview(last.finishedAt, now),
+      mastered: masteredLevels({ skill, schoolYear: child.school_year, rounds }),
       choice: choices.find((each) => each.skill === skill.id)?.choice ?? null,
     };
   });

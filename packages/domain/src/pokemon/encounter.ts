@@ -1,3 +1,4 @@
+import type { Effort } from '../effort.js';
 import type { Skill } from '../skills.js';
 import type { PokemonType } from './species-rows.js';
 
@@ -45,38 +46,6 @@ export const leftToCatch = (skill: Skill, caught: ReadonlySet<number>): number =
     .open.flatMap(speciesFrom)
     .filter((species) => isOfType(species, skill.pokemon) && !caught.has(species.number)).length;
 
-/** How hard a level is for a child: never for everyone. */
-export type Effort = 'easy' | 'own' | 'hard';
-
-/** The perfect rounds after which a level below the child's own has nothing new to teach. */
-const MASTERED = 3;
-
-/**
- * Above the level the child is at, or beyond their school year, it's hard. Below it, it's easy, but only once they've
- * shown it is: whoever needs it goes just as far with it.
- */
-export const effortOf = ({
-  skill,
-  level,
-  own,
-  schoolYear,
-  perfect,
-}: {
-  skill: Skill;
-  level: number;
-  /** The one they're at. */
-  own: number;
-  schoolYear: number;
-  /** Their rounds with every answer right at this level of the skill, or a higher one. */
-  perfect: number;
-}): Effort => {
-  const year = skill.levels[level - 1]?.year ?? schoolYear;
-  if (level > own || year > schoolYear) {
-    return 'hard';
-  }
-  return level < own && perfect >= MASTERED ? 'easy' : 'own';
-};
-
 export interface MeetOptions {
   readonly skill: Skill;
   readonly effort: Effort;
@@ -98,16 +67,16 @@ const pickOne = (candidates: readonly Species[], evolvedWeight: number, rng: Rng
 /**
  * Which one turns up after a round. Most live where the skill's types do, in the region where the child is; some come
  * from regions they've been through, and some are of any type, just passing by. One they don't have comes before any
- * they do. What's easy for them only leads back to earlier regions, and never opens a new one.
+ * they do, but what's easy for them only brings those they have.
  */
 export const meetPokemon = ({ skill, effort, caught, seed }: MeetOptions): Species => {
   const rng = seededRng(seed);
-  const { open, here, next } = journeyOf(caught);
+  const { open, here } = journeyOf(caught);
   const isHere = ({ number }: Species): boolean => isFrom(here, number);
   const wild = wildPokemon(open, caught);
-  const isNewAllowed = (species: Species): boolean =>
-    effort !== 'easy' || !isHere(species) || (open.length === 1 && next?.left !== 1);
-  const fresh = wild.filter((species) => !caught.has(species.number) && isNewAllowed(species));
+  const known = SPECIES.filter(({ number }) => caught.has(number));
+  const fresh =
+    effort === 'easy' && known.length > 0 ? [] : wild.filter(({ number }) => !caught.has(number));
 
   const isHereFirst = rng.int(1, 100) <= 100 * HERE;
   const isVisitor = rng.int(1, 100) <= 100 * VISITORS;
@@ -118,7 +87,6 @@ export const meetPokemon = ({ skill, effort, caught, seed }: MeetOptions): Speci
   const atHome = (species: readonly Species[]): Species[] =>
     species.filter((each) => isOfType(each, skill.pokemon));
 
-  const known = wild.filter(({ number }) => caught.has(number));
   const candidates = [
     ...(isVisitor ? [] : inTurn(atHome(fresh))),
     ...inTurn(fresh),
@@ -133,9 +101,10 @@ const NEW_WEIGHT = 3;
 
 /**
  * The wild one of a battle: always a common one, the first of its family and never legendary, which take a round with
- * everything right. Like after a round, most live where the skill's types do and in the region where the child is.
+ * everything right. Like after a round, most live where the skill's types do and in the region where the child is, and
+ * what's easy only brings those they have.
  */
-export const meetRival = ({ skill, caught, seed }: Omit<MeetOptions, 'effort'>): Species => {
+export const meetRival = ({ skill, effort, caught, seed }: MeetOptions): Species => {
   const rng = seededRng(seed);
   const { open, here } = journeyOf(caught);
   const common = SPECIES.filter(
@@ -146,7 +115,10 @@ export const meetRival = ({ skill, caught, seed }: Omit<MeetOptions, 'effort'>):
   );
   const isHereFirst = rng.int(1, 100) <= 100 * HERE;
   const isVisitor = rng.int(1, 100) <= 100 * VISITORS;
-  const near = common.filter(({ number }) => !isHereFirst || isFrom(here, number));
+  const known = common.filter(({ number }) => caught.has(number));
+  const allowed = effort === 'easy' && known.length > 0 ? known : common;
+  const nearest = allowed.filter(({ number }) => isFrom(here, number));
+  const near = isHereFirst && nearest.length > 0 ? nearest : allowed;
   const atHome = near.filter((species) => isOfType(species, skill.pokemon));
   return rng.pick(
     (isVisitor || atHome.length === 0 ? near : atHome).flatMap((species) =>

@@ -1,7 +1,8 @@
 # ADR-0005: Which Pokémon turns up
 
 - **Status:** Accepted
-- **Date:** 2026-12-28, changed 2026-12-29: regions open one by one, instead of by the exercise's school year
+- **Date:** 2026-12-28, changed 2026-12-29: regions open one by one, instead of by the exercise's school year; and
+  2026-12-30: what's mastered brings nothing new
 
 ## Context
 
@@ -21,8 +22,12 @@ to be in, and a reason to try what's harder.
 - **One in four is just passing by,** of any type: the youngest have two skills, and would otherwise see four types.
 - **Three in four are from the region where the child is,** and the rest from those they've been through.
 - **How hard it is counts against the child's own level,** never the same for everyone. Above it, evolutions are
-  likelier. Below it, once they've had three perfect rounds there, it only leads back to earlier regions and never opens
-  a new one: easy sums aren't the way forward, but whoever still needs them travels as far as anyone.
+  likelier.
+- **What's mastered brings nothing new:** no Pokémon they don't have, after a round or in a battle, and no part of a Poké
+  Ball. A level is mastered with three perfect rounds, there or higher up, if it's below the child's own or two school
+  years or more behind theirs. So whoever still needs it travels as far with it as anyone. Tiles say so before playing,
+  and the round that masters it says so at its end (`packages/domain/src/effort.ts`).
+- **A new rule takes nothing back:** each encounter keeps whether its round was of something mastered.
 - **Families in order.** An evolution turns up only once the one before it is caught. If the one before is from a region
   not open yet, it isn't waited for.
 - **Legendary ones wait** until half their region is caught.
@@ -37,6 +42,8 @@ to be in, and a reason to try what's harder.
 
 - **A region for each school year of the exercises,** as first built: a hundred rounds of a 6th-year child left some
   fifty Pokémon scattered over six regions, none of them near complete, and nothing ever opened.
+- **Only the child's own level to tell what's easy,** as until 2026-12-30: a skill ends, so a 6th-year child stayed
+  for ever at the last level of the times tables, from the 2nd year. They were the quickest way to all 1,025.
 - **By the child's age or school year:** simpler to explain, but it rewards a birthday instead of the work.
 - **Opening a region with all of the one before:** most children would never leave Kanto.
 - **All of them from the start:** the same scattering, with nothing to look forward to.
@@ -48,4 +55,6 @@ to be in, and a reason to try what's harder.
 - A new skill needs two types with some Pokémon in every region, and a mascot of the first; tests check it.
 - "The child's own level" starts where their school year does and moves with their rounds
   ([ADR-0006](0006-correcting-and-levels.md)).
+- Whoever is beyond the last year with something to practise is measured by that year, or everything would be behind
+  them. Exercises for later years move it.
 - Names and types are data in the code; a new generation is new rows and a region.

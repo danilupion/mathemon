@@ -60,6 +60,7 @@ export const SkillTile = async ({
   skill,
   level,
   due,
+  mastered,
   child,
   caught,
 }: SkillToPlay & { child: string; caught: ReadonlySet<number> }) => {
@@ -80,7 +81,9 @@ export const SkillTile = async ({
       {due && <Due />}
       <div className={css({ px: '1', pb: '4', textAlign: 'center' })}>
         <Types types={skill.pokemon} />
-        <p className={css({ pt: '1.5', fontSize: 'sm' })}>{t('left', { left })}</p>
+        <p className={css({ pt: '1.5', fontSize: 'sm' })}>
+          {mastered.includes(level) ? t('mastered') : t('left', { left })}
+        </p>
       </div>
       <Dialog
         open={t('level', { level })}
@@ -89,7 +92,9 @@ export const SkillTile = async ({
         title={skill.name}
         cancel={t('close')}
       >
-        <p>{t('levels')}</p>
+        <p>
+          {t('levels')} {mastered.length > 0 && t('levelsMastered')}
+        </p>
         <ol className={stack({ gap: 'sm' })}>
           {skill.levels.map(({ name, year }, index) => (
             <li key={name}>
@@ -107,8 +112,11 @@ export const SkillTile = async ({
                   {index + 1}
                 </span>
                 <span className={css({ flex: '1' })}>{name}</span>
-                <span className={css({ fontSize: 'sm', fontWeight: 'normal' })}>
+                <span className={css({ fontSize: 'sm', fontWeight: 'normal', textAlign: 'right' })}>
                   {yearName(year)}
+                  {mastered.includes(index + 1) && (
+                    <b className={css({ display: 'block' })}>{t('levelMastered')}</b>
+                  )}
                 </span>
               </StartRound>
             </li>

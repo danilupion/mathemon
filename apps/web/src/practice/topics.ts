@@ -9,6 +9,8 @@ export interface SkillToPlay {
   readonly level: number;
   /** It's been long since they last practised it. */
   readonly due: boolean;
+  /** The levels that have nothing new to give them. */
+  readonly mastered: readonly number[];
 }
 
 export interface TopicToPlay {
@@ -30,7 +32,12 @@ const split = (topic: Topic, year: number, states: SkillStates): TopicToPlay => 
       const state = states.get(skill.id);
       return {
         isLater: start === undefined,
-        play: { skill, level: state?.level ?? start ?? 1, due: state?.due ?? false },
+        play: {
+          skill,
+          level: state?.level ?? start ?? 1,
+          due: state?.due ?? false,
+          mastered: state?.mastered ?? [],
+        },
       };
     });
   return {

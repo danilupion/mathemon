@@ -473,8 +473,8 @@ describe('the Pokémon', () => {
     browser.send('POST', `/api/children/${child}/starter`, { species });
   const accompany = async (browser: Browser, child: string, species: number) =>
     browser.send('PUT', `/api/children/${child}/companion`, { species });
-  const catchOne = async (browser: Browser, child: string) =>
-    (await play(browser, (await start(browser, child, 'addition', 1)).json<RoundView>())).at(-1)
+  const catchOne = async (browser: Browser, child: string, level = 1) =>
+    (await play(browser, (await start(browser, child, 'addition', level)).json<RoundView>())).at(-1)
       ?.encounter;
 
   it('start with one of three, who keeps the child company', async () => {
@@ -511,8 +511,8 @@ describe('the Pokémon', () => {
     const browser = await harness.family();
     const child = await addChild(browser, 'Peque', 1);
     const met: number[] = [];
-    for (let index = 0; index < 5; index += 1) {
-      met.push((await catchOne(browser, child))?.species ?? 0);
+    for (let level = 1; level <= 5; level += 1) {
+      met.push((await catchOne(browser, child, level))?.species ?? 0);
     }
     expect(met.every((species) => species >= 1 && species <= 151)).toBe(true);
     expect(new Set(met).size).toBe(5);

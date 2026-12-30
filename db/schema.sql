@@ -332,6 +332,7 @@ CREATE TABLE app.encounters (
     caught boolean NOT NULL,
     met_at timestamp with time zone DEFAULT now() NOT NULL,
     starter_of text,
+    mastered boolean DEFAULT false NOT NULL,
     CONSTRAINT encounters_round_or_starter CHECK (((round_id IS NULL) = (starter_of IS NOT NULL))),
     CONSTRAINT encounters_species_check CHECK ((species > 0)),
     CONSTRAINT encounters_starter_is_caught CHECK (((starter_of IS NULL) OR caught)),
@@ -1377,6 +1378,13 @@ GRANT INSERT(caught) ON TABLE app.encounters TO mathemon_app;
 --
 
 GRANT INSERT(starter_of) ON TABLE app.encounters TO mathemon_app;
+
+
+--
+-- Name: COLUMN encounters.mastered; Type: ACL; Schema: app; Owner: mathemon_owner
+--
+
+GRANT INSERT(mastered) ON TABLE app.encounters TO mathemon_app;
 
 
 --

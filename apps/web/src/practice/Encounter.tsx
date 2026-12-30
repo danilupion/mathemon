@@ -48,7 +48,7 @@ const EarnedPart = ({
 
 /** What turned up at the end of a round, and where to go from there. */
 export const Encounter = ({
-  encounter: { species, name, caught, opened, levelUp, balls },
+  encounter: { species, name, caught, opened, levelUp, mastered, balls },
   questions,
   round,
   names,
@@ -68,6 +68,8 @@ export const Encounter = ({
   ).length;
   const next = levelUp ?? (caught ? names.nextLevel : undefined);
   const choice = { child: round.childId, skill: round.skill };
+  // What there's most to win with.
+  const best = opened ? undefined : levelUp !== undefined ? 'next' : mastered ? 'home' : 'again';
   const met = (
     <div className={cx(card, stack(), css({ alignItems: 'center', textAlign: 'center' }))}>
       <Meadow
@@ -99,23 +101,16 @@ export const Encounter = ({
       </p>
       {levelUp !== undefined && <p className={subtitle}>{t('levelUp', { level: levelUp })}</p>}
       {opened && <Opened opened={opened} child={round.childId} />}
-      {balls && <EarnedPart child={round.childId} balls={balls} />}
+      {mastered && <p>{t('mastered')}</p>}
+      {balls && (balls.earned || !mastered) && <EarnedPart child={round.childId} balls={balls} />}
       <div
         className={css({ display: 'flex', flexWrap: 'wrap', gap: '3', justifyContent: 'center' })}
       >
-        <StartRound
-          {...choice}
-          level={round.level}
-          look={opened || levelUp !== undefined ? 'outline' : 'solid'}
-        >
+        <StartRound {...choice} level={round.level} look={best === 'again' ? 'solid' : 'outline'}>
           {t('again')}
         </StartRound>
         {next !== undefined && (
-          <StartRound
-            {...choice}
-            level={next}
-            look={levelUp !== undefined && !opened ? 'solid' : 'outline'}
-          >
+          <StartRound {...choice} level={next} look={best === 'next' ? 'solid' : 'outline'}>
             {t('harder', { level: next })}
           </StartRound>
         )}
@@ -124,7 +119,10 @@ export const Encounter = ({
         <Link href={`/ronda/${round.id}/repaso`} className={button({ look: 'quiet' })}>
           {t('review')}
         </Link>
-        <Link href={`/jugar/${round.childId}`} className={button({ look: 'quiet' })}>
+        <Link
+          href={`/jugar/${round.childId}`}
+          className={button({ look: best === 'home' ? 'solid' : 'quiet' })}
+        >
           {t('home')}
         </Link>
       </div>

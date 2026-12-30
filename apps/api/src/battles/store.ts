@@ -12,6 +12,7 @@ import type {
 import { battleAfter, levelFor, type Move, secondsFor } from '@mathemon/domain/battle';
 import { SKILLS } from '@mathemon/domain/catalogue/index';
 import { blockSchema, plainText } from '@mathemon/domain/content';
+import { effortOf } from '@mathemon/domain/effort';
 import { answerSchema } from '@mathemon/domain/grading';
 import { currentLevel } from '@mathemon/domain/level';
 import { meetRival } from '@mathemon/domain/pokemon/encounter';
@@ -189,6 +190,9 @@ export const startBattle = async (
   if (!caught.has(fighter)) {
     throw new Refusal('invalid');
   }
+  const rounds = await finishedRounds(trx, owner.child_id, skill.id);
+  const level = currentLevel(skill, school_year, rounds);
+  const effort = effortOf({ skill, level, schoolYear: school_year, rounds });
   const { id } = await trx
     .insertInto('app.rounds')
     .values({ ...owner, kind: 'quest', correction: 'each', tries: 1 })
@@ -200,9 +204,9 @@ export const startBattle = async (
       ...owner,
       round_id: id,
       skill: skill.id,
-      level: currentLevel(skill, school_year, await finishedRounds(trx, owner.child_id, skill.id)),
+      level,
       fighter,
-      rival: meetRival({ skill, caught, seed: randomUUID() }).number,
+      rival: meetRival({ skill, effort, caught, seed: randomUUID() }).number,
     })
     .execute();
   return id;

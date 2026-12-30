@@ -1,5 +1,8 @@
 import type {
   AnsweredView,
+  BattlesView,
+  BattleView,
+  PokedexView,
   ProgressView,
   QuestionView,
   RoundView,
@@ -85,6 +88,90 @@ const stateOf = async (
 const progressOf = async (browser: Browser, child: string): Promise<ProgressView> =>
   (await browser.send('GET', `/api/children/${child}/progress`)).json<ProgressView>();
 
+/** All the times tables, which are from the second year. */
+const TABLES = { skill: 'times-tables', level: 10 };
+
+const caughtBy = async (browser: Browser, child: string): Promise<number[]> =>
+  (await browser.send('GET', `/api/children/${child}/pokedex`))
+    .json<PokedexView>()
+    .pokemon.filter(({ caught }) => caught > 0)
+    .map(({ species }) => species);
+
+const ballsOf = async (browser: Browser, child: string) =>
+  (await browser.send('GET', `/api/children/${child}/battles`)).json<BattlesView>().balls;
+
+describe('what a child has mastered', () => {
+  it('gives nothing new, says so, and takes nothing back', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser, 'Peque', 6);
+    await browser.send('POST', `/api/children/${child}/starter`, { species: 1 });
+    for (const parts of [1, 2, 0]) {
+      expect(await stateOf(browser, child, TABLES.skill)).toMatchObject({ mastered: [] });
+      const { encounter } = await play(browser, child, TABLES);
+      expect(encounter).toMatchObject({ caught: true, balls: { parts, earned: true } });
+      // The last one says that the next won't.
+      expect(encounter?.mastered).toBe(parts === 0 ? true : undefined);
+    }
+    const caught = await caughtBy(browser, child);
+    expect(caught).toHaveLength(4);
+    expect(await stateOf(browser, child, TABLES.skill)).toMatchObject({
+      level: 10,
+      mastered: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    });
+
+    for (const level of [10, 1]) {
+      const { encounter } = await play(browser, child, { ...TABLES, level });
+      expect(encounter).toMatchObject({
+        caught: true,
+        mastered: true,
+        balls: { balls: 1, parts: 0, earned: false },
+      });
+      expect(caught).toContain(encounter?.species);
+    }
+    expect(await caughtBy(browser, child)).toEqual(caught);
+    expect(await ballsOf(browser, child)).toEqual({ balls: 1, parts: 0 });
+
+    // What's of their year gives as much as ever.
+    const other = await play(browser, child, { skill: 'multiplication', level: 5 });
+    expect(caught).not.toContain(other.encounter?.species);
+    expect(other.encounter).toMatchObject({ balls: { parts: 1, earned: true } });
+  });
+
+  it('only brings to a battle the ones they have', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser, 'Peque', 6);
+    await browser.send('POST', `/api/children/${child}/starter`, { species: 1 });
+    for (let count = 0; count < 3; count += 1) {
+      await play(browser, child, TABLES);
+    }
+    const caught = await caughtBy(browser, child);
+    for (let count = 0; count < 8; count += 1) {
+      const battle = (
+        await browser.send('POST', `/api/children/${child}/battles`, {
+          skill: TABLES.skill,
+          fighter: 1,
+        })
+      ).json<BattleView>();
+      expect(caught).toContain(battle.rival.species);
+      const left = await browser.send('POST', `/api/battles/${battle.id}/flight`, {});
+      expect(left.statusCode).toBe(200);
+    }
+  });
+
+  it('keeps the parts that were earned before the child changed year', async () => {
+    const browser = await harness.family();
+    const child = await addChild(browser, 'Peque', 2);
+    for (let count = 0; count < 4; count += 1) {
+      await play(browser, child, TABLES);
+    }
+    expect(await ballsOf(browser, child)).toEqual({ balls: 1, parts: 1 });
+    await harness.query('UPDATE app.children SET school_year = 6 WHERE id = $1', [child]);
+    expect(await stateOf(browser, child, TABLES.skill)).toMatchObject({ level: 10 });
+    expect((await stateOf(browser, child, TABLES.skill))?.mastered).toHaveLength(10);
+    expect(await ballsOf(browser, child)).toEqual({ balls: 1, parts: 1 });
+  });
+});
+
 describe('the level of a skill', () => {
   it('moves with how the rounds go, and says so only when it goes up', async () => {
     const browser = await harness.family();
@@ -93,6 +180,7 @@ describe('the level of a skill', () => {
       skill: 'addition',
       level: 4,
       due: false,
+      mastered: [],
       choice: null,
     });
     expect((await play(browser, child)).encounter?.levelUp).toBeUndefined();

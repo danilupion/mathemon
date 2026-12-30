@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { pinnedFor, topicFor, topicsFor } from './topics';
 
 const state = (skill: string, change: Partial<SkillStateView> = {}) =>
-  [skill, { skill, level: 2, due: false, choice: null, ...change }] as const;
+  [skill, { skill, level: 2, due: false, mastered: [], choice: null, ...change }] as const;
 
 describe('the topics for a school year', () => {
   it('start with what is most of that year', () => {

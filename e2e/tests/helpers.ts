@@ -158,8 +158,16 @@ export const playedAMonthAgo = async (page: Page): Promise<void> => {
   );
 };
 
-/** As if the child whose page this is had finished so many rounds of sums with half of the answers right. */
-export const practiseHalfWell = async (page: Page, rounds: number): Promise<void> => {
+/** As if the child whose page this is had finished so many rounds of a level, with so many of the ten right. */
+export const practised = async (
+  page: Page,
+  {
+    rounds,
+    right,
+    skill = 'addition',
+    level = 4,
+  }: { rounds: number; right: number; skill?: string; level?: number },
+): Promise<void> => {
   await query(
     `WITH played AS (
        INSERT INTO app.rounds (family_id, child_id, kind)
@@ -168,15 +176,15 @@ export const practiseHalfWell = async (page: Page, rounds: number): Promise<void
      asked AS (
        INSERT INTO app.questions (family_id, child_id, round_id, position, skill, level, exercise, exercise_version,
                                   seed, prompt, response, solution)
-         SELECT family_id, child_id, id, n, 'addition', 4, 'addition', 1, '', '[]',
+         SELECT family_id, child_id, id, n, $3, $4::int, $3, 1, '', '[]',
                 '{"kind":"number","decimals":false}', '{"kind":"number","value":"5"}'
            FROM played, generate_series(1, 10) n
          RETURNING family_id, child_id, id, position)
      INSERT INTO app.attempts (family_id, child_id, question_id, number, answer, verdict, duration_ms)
        SELECT family_id, child_id, id, 1, '{"kind":"number","text":"5"}',
-              CASE WHEN position <= 5 THEN 'correct' ELSE 'incorrect' END::app.verdict, 1000
+              CASE WHEN position <= $5::int THEN 'correct' ELSE 'incorrect' END::app.verdict, 1000
          FROM asked`,
-    [childOf(page), rounds],
+    [childOf(page), rounds, skill, level, right],
   );
   // Once finished, a round takes no more answers.
   await query(

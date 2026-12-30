@@ -74,6 +74,7 @@ export interface AppEncounters {
   child_id: string;
   family_id: string;
   id: Generated<string>;
+  mastered: Generated<boolean>;
   met_at: Generated<Timestamp>;
   round_id: string | null;
   species: number;

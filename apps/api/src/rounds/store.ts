@@ -7,6 +7,7 @@ import type { Transaction } from 'kysely';
 import { ENOUGH_FOR_A_PART } from '@mathemon/domain/balls';
 import { battleAfter } from '@mathemon/domain/battle';
 import { blockSchema } from '@mathemon/domain/content';
+import { effortOf } from '@mathemon/domain/effort';
 import {
   type Answer,
   answerSchema,
@@ -19,7 +20,7 @@ import {
   type Verdict,
 } from '@mathemon/domain/grading';
 import { currentLevel } from '@mathemon/domain/level';
-import { effortOf, meetPokemon } from '@mathemon/domain/pokemon/encounter';
+import { meetPokemon } from '@mathemon/domain/pokemon/encounter';
 import { speciesOf } from '@mathemon/domain/pokemon/species';
 import {
   type Correction,
@@ -270,26 +271,6 @@ export const answerQuestion = async (
   return question.round_id;
 };
 
-/** How many rounds a child got all right at a round's level of its skill, or at a higher one. */
-const perfectRounds = async (
-  trx: Trx,
-  child: string,
-  { skill, level }: Pick<RoundView, 'skill' | 'level'>,
-): Promise<number> => {
-  const { rounds } = await trx
-    .selectFrom('app.encounters as e')
-    .innerJoin('app.questions as q', 'q.round_id', 'e.round_id')
-    .innerJoin('app.rounds as r', 'r.id', 'e.round_id')
-    .select((eb) => eb.fn.count<string>('e.round_id').distinct().as('rounds'))
-    .where('e.child_id', '=', child)
-    .where('r.kind', '=', 'practice')
-    .where('e.caught', '=', true)
-    .where('q.skill', '=', skill)
-    .where('q.level', '>=', level)
-    .executeTakeFirstOrThrow();
-  return Number(rounds);
-};
-
 /** Ends a round whose questions are all closed: a Pokémon turns up, caught if every one was solved. */
 export const finishRound = async (
   trx: Trx,
@@ -307,27 +288,16 @@ export const finishRound = async (
     .where('id', '=', round.id)
     .execute();
   const caught = await caughtBy(trx, owner.child_id);
-  const own = currentLevel(skill, owner.school_year, played);
-  const reached = currentLevel(skill, owner.school_year, [
+  const after = [
     ...played,
-    {
-      level: round.level,
-      questions: round.questions.length,
-      firstTry,
-    },
-  ]);
-  const { number: species } = meetPokemon({
-    skill,
-    effort: effortOf({
-      skill,
-      level: round.level,
-      own,
-      schoolYear: owner.school_year,
-      perfect: await perfectRounds(trx, owner.child_id, round),
-    }),
-    caught,
-    seed: randomUUID(),
-  });
+    { level: round.level, questions: round.questions.length, firstTry },
+  ] as const;
+  const own = currentLevel(skill, owner.school_year, played);
+  const reached = currentLevel(skill, owner.school_year, after);
+  const at = { skill, level: round.level, schoolYear: owner.school_year };
+  const effort = effortOf({ ...at, rounds: played });
+  const mastered = effort === 'easy';
+  const { number: species } = meetPokemon({ skill, effort, caught, seed: randomUUID() });
   // More tries are there to learn: what catches it is getting everything right at first.
   const isCaught = firstTry === round.questions.length;
   await trx
@@ -338,13 +308,19 @@ export const finishRound = async (
       round_id: round.id,
       species,
       caught: isCaught,
+      mastered,
     })
     .execute();
   return {
     ...encounterView(species, isCaught),
     ...(isCaught ? openedBy(caught, species) : {}),
     ...(reached > own ? { levelUp: reached } : {}),
-    balls: { ...(await ballsOf(trx, owner.child_id)), earned: firstTry >= ENOUGH_FOR_A_PART },
+    // The one that masters it still counts, and says that the next won't.
+    ...(effortOf({ ...at, rounds: after }) === 'easy' ? { mastered: true } : {}),
+    balls: {
+      ...(await ballsOf(trx, owner.child_id)),
+      earned: !mastered && firstTry >= ENOUGH_FOR_A_PART,
+    },
   };
 };
 

@@ -10,7 +10,7 @@ import {
   letTimeGoBy,
   lookUp,
   playRound,
-  practiseHalfWell,
+  practised,
   signUp,
   startSkill,
   test,
@@ -58,7 +58,7 @@ test('three good rounds make a Poké Ball, which catches the one that is beaten'
   test.slow();
   await signUp(page);
   await addFirstChild(page, 'Peque', '2.º de Primaria');
-  await practiseHalfWell(page, 2);
+  await practised(page, { rounds: 2, right: 5 });
   await page.reload();
   await expect(page.getByRole('link', { name: /^Combates/ })).toContainText('Te falta el botón');
   await startSkill(page, 'Sumas');

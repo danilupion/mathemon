@@ -39,7 +39,7 @@ const PrepareBattlePage = async ({ params }: PageProps<'/jugar/[child]/combate'>
   const t = await getTranslations('battle');
   const pinned = pinnedFor(child.schoolYear, states);
   const now = topicsFor(child.schoolYear, states).flatMap(({ now: skills }) => skills);
-  const skills = [...new Set([...pinned, ...now].map(({ skill }) => skill))];
+  const skills = [...new Map([...pinned, ...now].map((each) => [each.skill.id, each])).values()];
   return (
     <Page title={t('title')} back={{ href: `/jugar/${child.id}`, label: child.nickname }}>
       {current === null ? (
@@ -58,11 +58,12 @@ const PrepareBattlePage = async ({ params }: PageProps<'/jugar/[child]/combate'>
           <PrepareBattle
             child={child.id}
             fighters={[first, ...others]}
-            skills={skills.map(({ id, name, mascot }) => ({
+            skills={skills.map(({ skill: { id, name, mascot }, level, mastered }) => ({
               id,
               name,
               mascot,
               tone: toneOf(mascot),
+              isMastered: mastered.includes(level),
             }))}
           />
         </>
