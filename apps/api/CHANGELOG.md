@@ -1,5 +1,11 @@
 # @mathemon/api
 
+## 0.9.1
+
+### Patch Changes
+
+- be0921f: Dependencies bump
+
 ## 0.9.0
 
 ### Minor Changes

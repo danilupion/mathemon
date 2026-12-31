@@ -1,5 +1,12 @@
 # @mathemon/web
 
+## 0.10.1
+
+### Patch Changes
+
+- be0921f: Dependencies bump
+- 984bd9c: The front page says that it's about maths.
+
 ## 0.10.0
 
 ### Minor Changes

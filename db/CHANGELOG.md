@@ -1,5 +1,11 @@
 # @mathemon/migrations
 
+## 0.6.1
+
+### Patch Changes
+
+- be0921f: Dependencies bump
+
 ## 0.6.0
 
 ### Minor Changes
