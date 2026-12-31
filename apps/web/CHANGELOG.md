@@ -1,5 +1,12 @@
 # @mathemon/web
 
+## 0.12.0
+
+### Minor Changes
+
+- 722298d: A link to Mathemon that's shared in a chat or a social network shows a card, with its name, what it's for, four Pokémon
+  and three exercises, from a times table to an m.c.m. The description says it's about maths, and how far it goes.
+
 ## 0.11.0
 
 ### Minor Changes
