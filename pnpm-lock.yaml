@@ -320,6 +320,9 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
     devDependencies:
+      '@fontsource/baloo-2':
+        specifier: 6.0.1
+        version: 6.0.1
       '@pandacss/dev':
         specifier: 2.8.0
         version: 2.8.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35)
@@ -371,6 +374,9 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
+      wawoff2:
+        specifier: 2.0.1
+        version: 2.0.1
 
   db: {}
 
@@ -852,6 +858,9 @@ packages:
 
   '@fontsource-variable/lexend@6.0.1':
     resolution: {integrity: sha512-ecYoYmq82SLi5vnUzQ0eg9PIbFFRzepO1n6EAzxnbwlstDZbs6mIwbrMWyCnZXGA92e23dNuBoI68g6WfXEQOQ==}
+
+  '@fontsource/baloo-2@6.0.1':
+    resolution: {integrity: sha512-7bKpx/KmVePvf/BvLABfnaHpwQRz1EdBSsBf6Pln2wtrmMd80jlVoRvZ9sa85Dk+6WHewZ7/8Xmbprv4m8om1A==}
 
   '@formatjs/fast-memoize@3.1.8':
     resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
@@ -4015,6 +4024,10 @@ packages:
     resolution: {integrity: sha512-4Nsy8K5Tr6SPDH9jhKJOHf7ChDrc1zufZTVSF7x72hwuEXBqxqk9G6cK+K2NRUtB3iELRJqjXb4JPDMBjMTl2Q==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
+  wawoff2@2.0.1:
+    resolution: {integrity: sha512-r0CEmvpH63r4T15ebFqeOjGqU4+EgTx4I510NtK35EMciSdcTxCw3Byy3JnBonz7iyIFZ0AbVo0bbFpEVuhCYA==}
+    hasBin: true
+
   webidl-conversions@8.0.1:
     resolution: {integrity: sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==}
     engines: {node: '>=20'}
@@ -4436,6 +4449,8 @@ snapshots:
   '@fontsource-variable/baloo-2@6.0.1': {}
 
   '@fontsource-variable/lexend@6.0.1': {}
+
+  '@fontsource/baloo-2@6.0.1': {}
 
   '@formatjs/fast-memoize@3.1.8': {}
 
@@ -7249,6 +7264,10 @@ snapshots:
   w3c-xmlserializer@6.0.0:
     dependencies:
       xml-name-validator: 5.0.0
+
+  wawoff2@2.0.1:
+    dependencies:
+      argparse: 2.0.1
 
   webidl-conversions@8.0.1: {}
 

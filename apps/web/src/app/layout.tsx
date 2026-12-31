@@ -5,10 +5,12 @@ import '@fontsource-variable/baloo-2';
 import '@fontsource-variable/lexend';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { css, cx } from 'styled-system/css';
 
 import { getSession } from '@/data';
+import { originOf } from '@/origin';
 import { statisticsFrom } from '@/statistics/relay';
 import { Visits } from '@/statistics/Visits';
 import { Ball } from '@/ui/Ball';
@@ -19,8 +21,20 @@ import './globals.css';
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getTranslations('app');
   return {
+    // The card's image needs a whole address.
+    metadataBase: originOf((await headers()).get('host')),
     title: { default: t('name'), template: `%s · ${t('name')}` },
     description: t('tagline'),
+    // What a link to any page looks like when it's shared, with the image in opengraph-image.tsx. It's always the same:
+    // a page's own title could say something of whoever shares it.
+    openGraph: {
+      type: 'website',
+      siteName: t('name'),
+      locale: 'es_ES',
+      title: t('name'),
+      description: t('shared'),
+    },
+    twitter: { card: 'summary_large_image' },
   };
 };
 

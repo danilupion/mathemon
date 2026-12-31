@@ -42,6 +42,8 @@
   the ones they had in the first Mathemon. Topics come first when there are several, and levels are behind a button.
 - A Pokémon of the child's greets them, and stands for them where they choose who plays.
 - A ball with a plus on its button is the logo, the browser tab's icon and the home screen's. To be looked at again.
+- A link that's shared shows a card: the meadow with four Pokémon, drawn when the app is built. It's the same for every
+  page, so it says nothing of whoever shares it.
 
 ## A journey through the regions
 

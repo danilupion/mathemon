@@ -1,7 +1,9 @@
 {
   "app": {
     "name": "Mathemon",
-    "tagline": "Practica lo que das en el cole y atrapa Pokémon",
+    "tagline": "Practica las mates del cole y atrapa Pokémon",
+    "shared": "De las primeras sumas a las fracciones, los decimales y el m.c.m.: mates de Primaria, explicadas paso a paso. Gratis y sin anuncios.",
+    "card": "Bulbasaur, Charmander, Pikachu y Squirtle en un prado, con tres ejercicios: una tabla de multiplicar, una suma de fracciones y un m.c.m.",
     "home": "Mathemon, inicio",
     "account": "Familia y cuenta",
     "signIn": "Entrar",
