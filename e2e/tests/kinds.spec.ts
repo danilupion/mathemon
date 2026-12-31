@@ -4,6 +4,7 @@ import {
   addFirstChild,
   correctAsTheyGo,
   expectAccessible,
+  expectToFitOnPaper,
   give,
   lookUp,
   signUp,
@@ -41,6 +42,8 @@ for (const [title, skill, level] of LEVELS) {
     await startLevel(page, skill, level);
     await expectAccessible(page);
     await page.screenshot({ path: info.outputPath('question.png'), fullPage: true });
+    await expectToFitOnPaper(page);
+    await page.reload();
     for (let position = 1; position <= 10; position += 1) {
       await expect(page.getByText(`Pregunta ${position} de 10`)).toBeAttached();
       await give(page, await lookUp(page, position));

@@ -1,7 +1,7 @@
 # ADR-0006: When a round is corrected, and how levels move
 
 - **Status:** Accepted
-- **Date:** 2026-12-29
+- **Date:** 2026-12-29, changed 2026-12-31: a round on paper
 
 ## Context
 
@@ -20,6 +20,9 @@ the school year put them, and a family could only see how it was going by readin
   first time counts for the Pokémon and for the level.
 - **The API keeps the secret, not the page.** Until a round corrected at the end is over, its questions, the answer to
   each attempt, the history and the family's page say only what was answered (`solved: null`), never how it went.
+- **A round can be done on paper, and is still that round.** The sheet has the questions that are left and a QR code with
+  the round's address. Nothing is corrected on paper and no solutions are printed: the answers count once they're typed,
+  as any others. The code opens nothing without the family's account.
 - **Levels are worked out from the history, and stored nowhere.** Two rounds in a row with nine in ten right first time
   go up one, and two with half or fewer go down one. Only going up is announced. The child can still play any level.
 - **Three weeks without practising a skill** puts "¿Te acuerdas?" on its tile. It's an invitation and nothing more.
@@ -30,6 +33,8 @@ the school year put them, and a family could only see how it was going by readin
 
 - **Two tries at the end too:** failing one and still catching it takes the meaning out of "all ten".
 - **Keeping the level in a column:** quicker to read, but it's a second truth that a change of rules would leave behind.
+- **A sheet with its solutions apart,** for an adult to correct: nothing of it would be in the history, which is where
+  levels and mistakes come from.
 - **Hiding the verdict in the browser only:** anyone could read it in the answer from the API.
 - **Reviews that mix old questions into a round:** a round is of one skill and level, and the history counts on it.
 

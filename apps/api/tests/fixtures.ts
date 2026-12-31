@@ -99,8 +99,8 @@ export const createHarness = () => {
     return email;
   };
   /** Asks to go to Google, which answers where. */
-  const toGoogle = async (browser: Browser, reason: SignInReason): Promise<URL> => {
-    const response = await browser.send('POST', '/api/auth/google', { reason });
+  const toGoogle = async (browser: Browser, reason: SignInReason, round?: string): Promise<URL> => {
+    const response = await browser.send('POST', '/api/auth/google', { reason, round });
     if (response.statusCode !== 200) {
       throw new Error(`Going to Google answered ${response.statusCode}: ${response.body}`);
     }

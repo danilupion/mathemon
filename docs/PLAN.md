@@ -10,7 +10,7 @@
 | M4 Adapting, and the parent's view   | done        |
 | M5 Battles                           | done        |
 | M5b A league in each region          | not started |
-| M6 Printable sheets                  | not started |
+| M6 A round on paper                  | done        |
 
 ## M1 Foundations
 
@@ -78,9 +78,11 @@
   a round with everything right brings it back.
 - To settle: moving drawings, and a character for the child.
 
-## M6 Printable sheets
+## M6 A round on paper
 
-- Any round as a sheet to print, with its solutions apart.
+- A button in a round prints what's left of it, with the numbers it has on the screen and room to work it out. A QR code
+  leads back to that round, to write the answers; whoever doesn't, loses nothing
+  ([ADR-0006](adr/0006-correcting-and-levels.md)).
 
 ## To check with a teacher's eye
 

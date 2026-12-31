@@ -37,11 +37,14 @@ const get = async (path: string): Promise<{ status: number; body: unknown }> => 
   return { status: response.status, body: await response.json().catch(() => undefined) };
 };
 
-/** What the pages read, as the signed-in account: someone else's looks the same as what isn't there. */
-const read = async <T>(path: string): Promise<T> => {
+/**
+ * What the pages read, as the signed-in account: someone else's looks the same as what isn't there. Whoever isn't signed
+ * in goes to `signIn`.
+ */
+const read = async <T>(path: string, signIn = '/entrar'): Promise<T> => {
   const { status, body } = await get(path);
   if (status === 401) {
-    redirect('/entrar');
+    redirect(signIn);
   }
   if (status === 404 || status === 400) {
     notFound();
@@ -75,7 +78,10 @@ export const getChild = cache(async (id: string) =>
   read<ChildView>(`/api/children/${segment(id)}`),
 );
 
-export const getRound = cache(async (id: string) => read<RoundView>(`/api/rounds/${segment(id)}`));
+/** A round, which is also where the code of a printed one leads: after signing in, it's what they came for. */
+export const getRound = cache(async (id: string) =>
+  read<RoundView>(`/api/rounds/${segment(id)}`, `/entrar?ronda=${segment(id)}`),
+);
 
 export const getBattle = async (id: string): Promise<BattleView> =>
   read(`/api/battles/${segment(id)}`);

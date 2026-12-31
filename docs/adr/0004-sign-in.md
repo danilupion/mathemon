@@ -17,6 +17,8 @@ addresses and to recover passwords, and four kinds of email, before anyone could
 - **An account is its number at Google**, not its address, which can change or become someone else's.
 - **There's one way in, the first time and any other.** With Google, signing up and signing in are the same press of the
   same button, so the first time makes the account.
+- **Whoever came for a round goes on to it once they're in:** it's where the code of a printed one leads. Only a round's
+  id is taken for that, never an address, so that a link can't use the sign-in to send anyone elsewhere.
 - **An adult says they are one when they add the first child,** with the privacy page at hand: before that, there's
   nothing of any child's. That page also says which Google they came in with, and lets them change it.
 - **Deleting the account asks for Google again** in the ten minutes before, and for a word to be typed.

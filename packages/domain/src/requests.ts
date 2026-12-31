@@ -35,12 +35,13 @@ export const battleClockSchema = z.strictObject({ battleClock: z.boolean() });
 /** What a family says of a skill; null to say nothing. */
 export const skillChoiceSchema = z.strictObject({ choice: z.enum(SKILL_CHOICES).nullable() });
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+/** The longest an answer is said to take: a page can stay open for days, as when its round is done on paper. */
+export const MAX_DURATION_MS = 24 * 60 * 60 * 1000;
 
 export const newAttemptSchema = z.strictObject({
   answer: answerSchema,
   /** Since the question was shown, as the app counted it. */
-  durationMs: z.int().min(0).max(DAY_MS),
+  durationMs: z.int().min(0).max(MAX_DURATION_MS),
 });
 
 /** A battle about a skill, with one of the Pokémon the child has caught. */
@@ -69,5 +70,7 @@ export const newPinSchema = z.strictObject({ pin: pin.nullable() });
  */
 export const signInSchema = z.strictObject({
   reason: z.enum(['signIn', 'deleteAccount', 'forgotPin']),
+  /** The round to go back to once they're in, which is where the code of a printed one leads. */
+  round: z.uuid().optional(),
 });
 export type SignInReason = z.infer<typeof signInSchema>['reason'];

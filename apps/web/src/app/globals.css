@@ -1,1 +1,17 @@
 @layer reset, base, tokens, recipes, utilities;
+
+/* A round to do on paper is printed by itself: the page it's on stays on the screen. */
+@page {
+  margin: 12mm;
+}
+
+@media print {
+  body:has(> [data-paper]) {
+    display: block;
+    background: white;
+  }
+
+  body:has(> [data-paper]) > :not([data-paper]) {
+    display: none;
+  }
+}

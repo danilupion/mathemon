@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { callApi } from '@/api-client';
+import { catchUp } from '@/catch-up';
 import { PokemonImage } from '@/pokedex/PokemonImage';
 import { ErrorNotice } from '@/ui/ErrorNotice';
 import { FocusedButton } from '@/ui/FocusedButton';
@@ -18,6 +19,7 @@ import { button, muted, stack, subtitle, unseen } from '@/ui/styles';
 
 import { Explanation } from './Blocks';
 import { Encounter } from './Encounter';
+import { PrintRound } from './Paper';
 import { Parts } from './Parts';
 import { QuestionForm } from './QuestionForm';
 
@@ -139,6 +141,7 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
     });
     if (!sent.ok) {
       setError(sent.error);
+      catchUp(sent.error);
       return false;
     }
     const { question: answered, encounter: met, corrected } = sent.body;
@@ -206,6 +209,9 @@ export const Round = ({ round, names }: { round: RoundView; names: RoundNames })
         </div>
         <ErrorNotice error={error} />
       </QuestionForm>
+      {questions.some(({ closed }) => !closed) && (
+        <PrintRound questions={questions} names={names} />
+      )}
     </div>
   );
 };

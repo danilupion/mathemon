@@ -147,6 +147,12 @@
     "review": "Repasar las respuestas",
     "home": "Elegir otra cosa"
   },
+  "paper": {
+    "print": "Imprimir",
+    "back": "Hazlos con lápiz. Si luego quieres pasarlos a Mathemon, escanea el código con la cámara y escribe tus respuestas. ¿Sin cámara? Están en tu historial.",
+    "code": "Código para volver a estos ejercicios",
+    "answer": "Respuesta:"
+  },
   "review": {
     "title": "Repaso",
     "summary": "{skill}, nivel {level}: {solved} de {total}",

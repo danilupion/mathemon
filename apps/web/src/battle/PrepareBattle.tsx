@@ -8,13 +8,12 @@ import { useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { callApi } from '@/api-client';
+import { catchUp } from '@/catch-up';
 import { PokemonImage } from '@/pokedex/PokemonImage';
 import { ErrorNotice } from '@/ui/ErrorNotice';
 import { stack, subtitle, unseen } from '@/ui/styles';
 import { SubmitButton } from '@/ui/SubmitButton';
 import { face, tile, tileName, tiles } from '@/ui/tiles';
-
-import { catchUp } from './catch-up';
 
 export interface Fighter {
   number: number;

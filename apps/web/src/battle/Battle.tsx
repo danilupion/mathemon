@@ -12,6 +12,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { callApi } from '@/api-client';
+import { catchUp } from '@/catch-up';
 import { Answered } from '@/practice/Blocks';
 import { Parts } from '@/practice/Parts';
 import { QuestionForm } from '@/practice/QuestionForm';
@@ -19,7 +20,6 @@ import { ErrorNotice } from '@/ui/ErrorNotice';
 import { FocusedButton } from '@/ui/FocusedButton';
 import { button, card, muted, stack, subtitle } from '@/ui/styles';
 
-import { catchUp } from './catch-up';
 import { Clock } from './Clock';
 import { End } from './End';
 import { Scene } from './Scene';

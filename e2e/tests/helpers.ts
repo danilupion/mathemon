@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { CATALOGUE } from '@mathemon/domain/catalogue/index';
 import { type Answer, rightAnswer, solutionSchema } from '@mathemon/domain/grading';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { randomInt, randomUUID } from 'node:crypto';
 import pg from 'pg';
 
@@ -33,6 +33,40 @@ export const continueWithGoogle = async (page: Page, email: string): Promise<voi
   await page.getByRole('button', { name: 'Continuar con Google' }).click();
   await page.getByLabel('Correo').fill(email);
   await page.getByRole('button', { name: 'Continuar' }).click();
+};
+
+/** Prints the round on the page, and leaves the page as the paper is: what's between the margins of an A4. */
+export const print = async (page: Page): Promise<Locator> => {
+  await page.evaluate(() => {
+    // There's no printer, and nobody to close its dialog.
+    window.print = () => undefined;
+  });
+  await page.getByRole('button', { name: 'Imprimir' }).click();
+  await page.setViewportSize({ width: 703, height: 1032 });
+  await page.emulateMedia({ media: 'print' });
+  return page.locator('[data-paper]');
+};
+
+/** Prints the round on the page: every question is there, and none goes past its half of the paper. */
+export const expectToFitOnPaper = async (page: Page): Promise<void> => {
+  const screen = page.viewportSize();
+  const paper = await print(page);
+  for (let number = 1; number <= 10; number += 1) {
+    await expect(paper.getByText(`${number}.`, { exact: true })).toBeVisible();
+  }
+  const outside = await paper.evaluate((sheet) =>
+    [...sheet.querySelectorAll(':scope > div > *')].flatMap((half) => {
+      const { right } = half.getBoundingClientRect();
+      return [...half.querySelectorAll('*')]
+        .filter((element) => element.getBoundingClientRect().right > right + 1)
+        .map((element) => element.outerHTML.slice(0, 200));
+    }),
+  );
+  expect(outside).toEqual([]);
+  await page.emulateMedia({ media: null });
+  if (screen) {
+    await page.setViewportSize(screen);
+  }
 };
 
 /** A new family's first time, up to adding who plays. */

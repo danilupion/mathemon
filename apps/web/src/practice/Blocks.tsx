@@ -34,7 +34,7 @@ const sumLine = css({
 });
 
 /** Set out as on paper, with the answer where it's written. Dividing puts it under the divisor. */
-const Column = ({ block, answer }: { block: Operation; answer?: ReactNode }) => {
+export const Column = ({ block, answer }: { block: Operation; answer?: ReactNode }) => {
   // One digit under another: without the space that groups thousands, which the answer doesn't have.
   const operands = block.operands.map((operand) => formatNumber(operand).replaceAll(/\s/g, ''));
   if (block.operator === 'divide') {

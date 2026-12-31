@@ -13,6 +13,12 @@ const FLOWS: Readonly<Record<SignInReason, Readonly<Record<string, unknown>>>> =
   forgotPin: { callbackURL: '/familia/pin', errorCallbackURL: '/familia/pin' },
 };
 
+/** Someone who wanted to see a round goes back to it. */
+const toRound = (round: string) => ({
+  callbackURL: `/ronda/${round}`,
+  errorCallbackURL: `${SIGN_IN_PAGE}?ronda=${round}`,
+});
+
 /** What Google sends back that Better Auth reads. */
 const CALLBACK_FIELDS = ['code', 'state', 'error', 'iss'];
 
@@ -90,12 +96,13 @@ export const authRoutes =
 
     /** Where to send the browser to sign in at Google. */
     scope.post('/auth/google', async (request, reply) => {
-      const { reason } = parse(signInSchema, request.body);
+      const { reason, round } = parse(signInSchema, request.body);
       const { account } =
         reason === 'signIn' ? {} : await auth.accountOf(cookieHeaders(request), { extend: false });
       const response = await ask(request, reply, '/sign-in/social', {
         provider: 'google',
         ...FLOWS[reason],
+        ...(reason === 'signIn' && round !== undefined ? toRound(round) : {}),
         disableRedirect: true,
         ...(account ? { loginHint: account.email } : {}),
       });

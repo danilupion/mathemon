@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { addChild, APP_ORIGIN, createHarness } from './fixtures.js';
@@ -110,6 +110,22 @@ describe('signing in again', () => {
     expect(await harness.back(browser, harness.google.refuse(google))).toBe(
       '/entrar?error=access_denied',
     );
+  });
+
+  it('goes on to the round they came for, and to no other place', async () => {
+    const { email } = await harness.family();
+    const round = randomUUID();
+    const browser = harness.browser();
+    const refused = harness.google.refuse(await harness.toGoogle(browser, 'signIn', round));
+    expect(await harness.back(browser, refused)).toBe(`/entrar?ronda=${round}&error=access_denied`);
+    const google = await harness.toGoogle(browser, 'signIn', round);
+    expect(await harness.back(browser, harness.google.approve(google, { email }))).toBe(
+      `/ronda/${round}`,
+    );
+    for (const elsewhere of ['../familia', '//elsewhere.example.test', `${round}/../..`, '']) {
+      const body = { reason: 'signIn', round: elsewhere };
+      expect((await browser.send('POST', '/api/auth/google', body)).statusCode).toBe(400);
+    }
   });
 
   it('only finishes in the browser that began it, and once', async () => {

@@ -57,15 +57,20 @@ const GoogleLogo = () => (
   </svg>
 );
 
-/** Goes to Google and comes back; `error` is what it came back with. */
+/** Goes to Google and comes back, to `round` if there's one; `error` is what it came back with. */
 export const GoogleForm = ({
   reason,
+  round,
   error,
   children,
-}: PropsWithChildren<{ reason: SignInReason; error: string | undefined }>) => {
+}: PropsWithChildren<{
+  reason: SignInReason;
+  round?: string | undefined;
+  error: string | undefined;
+}>) => {
   const t = useTranslations('auth');
   const form = useSubmit(
-    async () => postAuth<{ url: string }>('/google', { reason }),
+    async () => postAuth<{ url: string }>('/google', { reason, ...(round && { round }) }),
     (_, { url }) => window.location.assign(url),
   );
   return (
@@ -81,11 +86,17 @@ export const GoogleForm = ({
 };
 
 /** The one way in, the first time and any other. `error` is what Google sent the visitor back with. */
-export const SignIn = ({ error }: { error: string | undefined }) => {
+export const SignIn = ({
+  error,
+  round,
+}: {
+  error: string | undefined;
+  round: string | undefined;
+}) => {
   const t = useTranslations('auth');
   return (
     <NarrowPage title={t('title')}>
-      <GoogleForm reason="signIn" error={error}>
+      <GoogleForm reason="signIn" round={round} error={error}>
         <p>{t('text')}</p>
       </GoogleForm>
       <p className={muted}>{t.rich('keeps', { link: linkTo('/privacidad') })}</p>

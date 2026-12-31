@@ -5,6 +5,7 @@ import type { QuestionView } from '@mathemon/domain/views';
 
 import { plainText } from '@mathemon/domain/content';
 import { answerParts } from '@mathemon/domain/grading';
+import { MAX_DURATION_MS } from '@mathemon/domain/requests';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { css, cx } from 'styled-system/css';
@@ -87,7 +88,8 @@ export const QuestionForm = ({
       return;
     }
     setPending(true);
-    const isAgain = await onAnswer(given, Math.round(performance.now() - shownAt.current));
+    const took = Math.round(performance.now() - shownAt.current);
+    const isAgain = await onAnswer(given, Math.min(took, MAX_DURATION_MS));
     setPending(false);
     // An order can be put right from where it is; what's written is written again.
     if (isAgain && response.kind !== 'place') {
