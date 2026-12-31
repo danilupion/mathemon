@@ -7,8 +7,8 @@ mathemon-migrations:
 mathemon-api:
   nameOverride: api
   image:
-    tag: '0.9.1.bc86d5d'
+    tag: '0.10.0.ccfba61'
 mathemon-web:
   nameOverride: web
   image:
-    tag: '0.10.1.bc86d5d'
+    tag: '0.11.0.ccfba61'
