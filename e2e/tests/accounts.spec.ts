@@ -52,7 +52,7 @@ test('a family changes who plays, and deletes everything', async ({ page }) => {
   await expect(word).toHaveJSProperty('validity.valid', false);
   await word.fill('borrar');
   await page.getByRole('button', { name: 'Borrar la cuenta' }).click();
-  await expect(page.getByRole('heading', { name: 'Practica lo del cole' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Practica las mates del cole' })).toBeVisible();
 });
 
 test('a family comes in the same way the first time and any other', async ({ page }) => {
@@ -78,7 +78,7 @@ test('a family comes in the same way the first time and any other', async ({ pag
 
   await page.goto('/familia');
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
-  await expect(page.getByRole('heading', { name: 'Practica lo del cole' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Practica las mates del cole' })).toBeVisible();
 
   // With the wrong Google there's an empty family, and a way back to theirs.
   const other = await signUp(page);

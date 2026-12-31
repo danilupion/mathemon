@@ -2,9 +2,9 @@
 
 ## What it is
 
-A web app where children practise what they're learning at school and catch Pokémon as they get it right. A parent opens
-an account and adds their children; each child practises at their own level, and everything they answer is kept, so
-both can see what goes well and what to go over.
+A web app where children practise the maths they're learning at school and catch Pokémon as they get it right. A
+parent opens an account and adds their children; each child practises at their own level, and everything they answer
+is kept, so both can see what goes well and what to go over.
 
 The first Mathemon (2022) had the four operations and the times tables, a Pokédex, and an unfinished battle mode. This
 is a rewrite that keeps the idea and starts with an empty database.
@@ -15,8 +15,8 @@ is a rewrite that keeps the idea and starts with an empty database.
    is a known one, what went wrong. A perfect round catches a Pokémon.
 2. **Keep the history.** Every question as it was asked, every answer, how long it took. The child reviews and retries
    their mistakes; the parent sees progress by skill.
-3. **Hold any school subject.** Maths first: the four operations, then the 6th-year primary syllabus below. Spanish
-   grammar and English vocabulary follow, to prove it isn't only for maths.
+3. **Hold the maths of any school year.** The four operations first, then the 6th-year primary syllabus below, and
+   whatever else comes up at school. Only maths: no other subjects.
 4. **Adapt to the child.** The school year says where to start; from there each skill moves up or down with how it goes,
    and old skills come back for review. A parent can pin or hide topics.
 5. **Battles.** Against the clock, one child against the game: choose a Pokémon already caught, and answer to attack and

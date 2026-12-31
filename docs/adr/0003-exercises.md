@@ -1,13 +1,13 @@
 # ADR-0003: Exercises
 
 - **Status:** Accepted
-- **Date:** 2026-12-28
+- **Date:** 2026-12-28, changed 2026-12-31: only maths, no other subjects
 
 ## Context
 
 The first Mathemon knew one shape, two whole numbers and an operator, and every screen, route and table was built on it.
 The browser even sent the questions back with its answers to be corrected. The new one has to hold fractions, word
-problems, words to mark in a sentence, and subjects not thought of yet.
+problems, and whatever else children are asked in maths, in any school year.
 
 ## Decision
 
@@ -16,7 +16,7 @@ problems, words to mark in a sentence, and subjects not thought of yet.
   when its output changes.
 - **Kinds of answer are few and shared.** `grading.ts` has one entry per kind: what the app draws, what the child sends,
   the solution, and how it's graded. There are five: a number, a fraction (or mixed number), several numbers, a choice,
-  and items to place (an order, pairs, points of a line, gaps of a table); marked words come later. Exercises choose a
+  and items to place (an order, pairs, points of a line, gaps of a table). Exercises choose a
   kind and never grade, so a hundred exercises need a handful of inputs.
 - **A right value in the wrong form is "almost"**, neither right nor wrong: 6/8 when it had to be simplified. It uses up
   a try, and says what's missing.
@@ -29,13 +29,12 @@ problems, words to mark in a sentence, and subjects not thought of yet.
 - **Known mistakes are part of the exercise.** 47 + 38 = 75 is a forgotten carry: the child is told so, and the parent can
   see that it keeps happening.
 - **Numbers are exact fractions**, read as children in Spain write them.
-- **Content is in Spanish, in the exercise.** Word problems and grammar don't translate message by message: another
+- **Content is in Spanish, in the exercise.** Word problems don't translate message by message: another
   language would be another set of exercises. The app's own texts do go through `packages/i18n`.
 
 ## Options considered
 
 - **Exercises in the database, edited from an admin:** the interesting ones are generators, not texts, and need tests.
-  Lists (verbs, sentences) can be data files in the same package.
 - **Generating questions with a language model:** can't promise the right answer to a child, and isn't repeatable. It may
   help to write templates, which a person then reviews.
 

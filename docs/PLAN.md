@@ -10,7 +10,7 @@
 | M4 Adapting, and the parent's view   | done        |
 | M5 Battles                           | done        |
 | M5b A league in each region          | not started |
-| M6 Other subjects, printable sheets  | not started |
+| M6 Printable sheets                  | not started |
 
 ## M1 Foundations
 
@@ -78,9 +78,8 @@
   a round with everything right brings it back.
 - To settle: moving drawings, and a character for the child.
 
-## M6 Other subjects, printable sheets
+## M6 Printable sheets
 
-- English irregular verbs (short text) and Spanish morphology (marking words in a sentence).
 - Any round as a sheet to print, with its solutions apart.
 
 ## To check with a teacher's eye

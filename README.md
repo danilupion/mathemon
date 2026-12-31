@@ -1,7 +1,7 @@
 # Mathemon
 
-School exercises for children, with every answer kept, and Pokémon to catch along the way. It started with the four
-operations; it's being rebuilt to hold any subject and any school year.
+Maths exercises for children, with every answer kept, and Pokémon to catch along the way. It started with the four
+operations; it's been rebuilt to hold the maths of any school year.
 
 - What it is and what it must respect: [docs/BRIEF.md](docs/BRIEF.md)
 - Milestones and where it stands: [docs/PLAN.md](docs/PLAN.md)
@@ -37,7 +37,7 @@ once: `pnpm --filter @mathemon/e2e exec playwright install --only-shell chromium
 1. Write it in `packages/domain/src/exercises/`: `defineExercise` with an id, a version, its parameters and a
    `generate` that turns them and a seeded `rng` into a prompt, a solution, the mistakes worth recognizing and a
    step-by-step explanation.
-2. List it in a skill's levels in `packages/domain/src/catalogue/`. A new skill, topic or subject is an entry there too,
+2. List it in a skill's levels in `packages/domain/src/catalogue/`. A new skill or topic is an entry there too,
    with the two types of Pokémon that live there and the one that stands for it.
 
 The catalogue's tests then ask it hundreds of questions and check each one. See

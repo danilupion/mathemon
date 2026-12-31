@@ -1,7 +1,7 @@
 {
   "name": "mathemon",
   "private": true,
-  "description": "School exercises for children, with every answer kept, and Pokémon to catch along the way",
+  "description": "Maths exercises for children, with every answer kept, and Pokémon to catch along the way",
   "license": "MIT",
   "repository": "https://github.com/danilupion/mathemon",
   "type": "module",

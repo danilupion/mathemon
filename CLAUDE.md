@@ -1,6 +1,7 @@
 # CLAUDE.md
 
-School exercises for children of any subject and year, with every answer kept, and Pokémon to catch along the way.
+Maths exercises for children of any school year, with every answer kept, and Pokémon to catch along the way. Only maths:
+don't propose or build other subjects.
 
 - Scope: `docs/BRIEF.md` · Milestones and state: `docs/PLAN.md` · Decisions: `docs/adr/` (0001 stack, 0002 database and
   isolation, 0003 exercises, 0004 sign-in, 0005 Pokémon, 0006 correcting and levels, 0007 battles,

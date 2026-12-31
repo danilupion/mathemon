@@ -75,7 +75,7 @@ test('a lost tablet is signed out from another device', async ({ page, browser }
 
   await page.goto('/familia');
   await page.getByRole('button', { name: 'Cerrarla en todos los dispositivos' }).click();
-  await expect(page.getByRole('heading', { name: 'Practica lo del cole' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Practica las mates del cole' })).toBeVisible();
   await tablet.goto('/familia');
   await expect(tablet).toHaveURL('/entrar');
   await context.close();
