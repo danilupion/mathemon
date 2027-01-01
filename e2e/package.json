@@ -1,6 +1,6 @@
 {
   "name": "@mathemon/e2e",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Playwright end-to-end tests, against production builds of the web app and the API behind a stand-in gateway",
   "type": "module",

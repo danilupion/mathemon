@@ -1,6 +1,6 @@
 {
   "name": "@mathemon/migrations",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "private": true,
   "description": "SQL migrations (dbmate), shipped as the image the chart's migration Job runs",
   "scripts": {

@@ -1,5 +1,11 @@
 # @mathemon/api
 
+## 0.10.1
+
+### Patch Changes
+
+- 173672e: Dependencies bump
+
 ## 0.10.0
 
 ### Minor Changes

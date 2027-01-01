@@ -1,5 +1,11 @@
 # @mathemon/migrations
 
+## 0.6.2
+
+### Patch Changes
+
+- 173672e: Dependencies bump
+
 ## 0.6.1
 
 ### Patch Changes
