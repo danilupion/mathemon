@@ -5,7 +5,7 @@ ARG NODE_IMAGE=node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca9
 # renovate: datasource=npm depName=pnpm
 ARG PNPM_VERSION=12.31.0
 # renovate: datasource=npm depName=turbo
-ARG TURBO_VERSION=2.11.17
+ARG TURBO_VERSION=2.11.18
 
 # ------ pnpm: shared by the stages below (npm/npx refuse the repo's pnpm-only devEngines) ------
 FROM ${NODE_IMAGE} AS pnpm

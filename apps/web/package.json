@@ -23,7 +23,7 @@
     "@mathemon/i18n": "workspace:*",
     "next": "16.5.3",
     "next-intl": "4.17.5",
-    "qr": "0.7.2",
+    "qr": "0.7.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
